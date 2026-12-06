@@ -103,9 +103,11 @@ def test_local_whisper_with_fake_backend(monkeypatch, tmp_path):
         def __init__(self, size, device, compute_type):
             seen["init"] = (size, device, compute_type)
 
-        def transcribe(self, path, beam_size, language, initial_prompt):
-            seen["prompt"] = initial_prompt
-            segs = [SimpleNamespace(start=0.0, end=2.5, text=" Chiller CH-2 goes to level four. ")]
+        def transcribe(self, path, beam_size, language, initial_prompt, word_timestamps=False):
+            seen["prompt"], seen["words"] = initial_prompt, word_timestamps
+            words = [SimpleNamespace(start=0.0, end=1.0, word=" Chiller"), SimpleNamespace(start=1.0, end=2.5,
+                                                                                         word=" CH-2.")]
+            segs = [SimpleNamespace(start=0.0, end=2.5, text=" Chiller CH-2 goes to level four. ", words=words)]
             return iter(segs), SimpleNamespace(duration=2.5)
 
     monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=WhisperModel))
@@ -114,8 +116,10 @@ def test_local_whisper_with_fake_backend(monkeypatch, tmp_path):
     lw = LocalWhisper("base.en")
     cached = CachedModel(None, tmp_path / "cache", "auto", asr=lw)
     segs, usage = cached.transcribe(audio, hint="Equipment tags: CH-2")
-    assert segs == [{"index": 0, "start": 0.0, "end": 2.5, "text": "Chiller CH-2 goes to level four."}]
-    assert seen["prompt"] == "Equipment tags: CH-2" and "local" in usage["model"]
+    assert segs == [{"index": 0, "start": 0.0, "end": 2.5, "text": "Chiller CH-2 goes to level four.",
+                     "words": [{"start": 0.0, "end": 1.0, "word": " Chiller"},
+                               {"start": 1.0, "end": 2.5, "word": " CH-2."}]}]
+    assert seen["prompt"] == "Equipment tags: CH-2" and seen["words"] and "local" in usage["model"]
     # replays offline with no backend
     segs2, u2 = CachedModel(None, tmp_path / "cache", "replay").transcribe(audio, hint="Equipment tags: CH-2")
     assert segs2 == segs and u2["replayed"]

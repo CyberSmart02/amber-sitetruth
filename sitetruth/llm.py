@@ -199,15 +199,18 @@ class OpenAIModel:
         t0 = time.perf_counter()
         with open(audio_path, "rb") as f:
             kw: dict[str, Any] = dict(model=model, file=f, response_format="verbose_json",
-                                      timestamp_granularities=["segment"])
+                                      timestamp_granularities=["segment", "word"])
             if hint:
                 kw["prompt"] = hint
             r = self.client.audio.transcriptions.create(**kw)
         latency = time.perf_counter() - t0
+        words = [{"start": round(float(_get(w, "start")), 2), "end": round(float(_get(w, "end")), 2),
+                  "word": " " + str(_get(w, "word", "")).strip()} for w in (_get(r, "words", []) or [])]
         segs = []
         for i, s in enumerate(_get(r, "segments", []) or []):
-            segs.append({"index": i, "start": float(_get(s, "start")), "end": float(_get(s, "end")),
-                         "text": str(_get(s, "text", "")).strip()})
+            start, end = float(_get(s, "start")), float(_get(s, "end"))
+            segs.append({"index": i, "start": start, "end": end, "text": str(_get(s, "text", "")).strip(),
+                         "words": [w for w in words if start <= w["start"] < end]})
         usage = {"model": model, "audio_seconds": round(float(_get(r, "duration", 0) or 0), 2),
                  "latency_s": round(latency, 3)}
         return segs, usage
@@ -234,9 +237,15 @@ class LocalWhisper:
         if self._model is None:
             self._model = WhisperModel(self.size, device="cpu", compute_type="int8")
         t0 = time.perf_counter()
-        segments, info = self._model.transcribe(str(audio_path), beam_size=5, language="en", initial_prompt=hint)
+        # word timestamps let the transcriber cut sentence-level segments, so every decision cites the
+        # exact span where it was said rather than a whole Whisper segment (which can be the whole clip)
+        segments, info = self._model.transcribe(str(audio_path), beam_size=5, language="en", initial_prompt=hint,
+                                                word_timestamps=True)
         segs = [{"index": i, "start": round(float(s.start), 2), "end": round(float(s.end), 2),
-                 "text": str(s.text).strip()} for i, s in enumerate(segments)]
+                 "text": str(s.text).strip(),
+                 "words": [{"start": round(float(w.start), 2), "end": round(float(w.end), 2), "word": w.word}
+                           for w in (s.words or [])]}
+                for i, s in enumerate(segments)]
         usage = {"model": f"faster-whisper {self.size} (local)", "audio_seconds": round(float(info.duration), 2),
                  "latency_s": round(time.perf_counter() - t0, 3), "cost_usd": 0.0}
         return segs, usage
@@ -320,7 +329,8 @@ class CachedModel:
 
     def transcribe(self, audio_path: Path, model: str | None = None, hint: str | None = None):
         audio = sha256_bytes(Path(audio_path).read_bytes())
-        key = sha256_bytes(json.dumps({"p": "asr", "audio": audio, "hint": hint or ""}).encode())
+        # "g": responses carry word timestamps (older whole-segment recordings are not reused)
+        key = sha256_bytes(json.dumps({"p": "asr", "audio": audio, "hint": hint or "", "g": "words"}).encode())
         backend = self.asr
         requested = getattr(backend, "size", None) and f"faster-whisper {backend.size}" or (model or asr_model())
         return self._run(key, "transcribe", requested,
