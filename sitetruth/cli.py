@@ -106,5 +106,15 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def run() -> int:
+    from .llm import CacheMiss
+
+    try:
+        return main()
+    except CacheMiss as exc:
+        print(f"[sitetruth] {exc}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())

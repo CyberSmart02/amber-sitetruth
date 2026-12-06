@@ -1,5 +1,5 @@
 # Planted cases for evaluation (scripts/run_eval.py).
-# Each case checks one photo. `codes` must all appear in the result's findings.
+# Each case checks one photo. `codes` must all appear in the result's findings; `absent` must not.
 # valid_at defaults to the photo's observed_at; knowledge_as_of defaults to "after everything was ingested".
 
 recordings_expected:
@@ -24,7 +24,7 @@ recordings_expected:
 cases:
   - id: ch1_correct
     photo: ch1_l3.jpg
-    expect: {verdict: OK}
+    expect: {verdict: OK, absent: [STALE_RECORD, MODEL_MISMATCH]}
 
   - id: ch2_wrong_room
     photo: ch2_l3.jpg
@@ -64,7 +64,7 @@ cases:
 
   - id: swb1_wrong_room
     photo: swb1_l3.jpg
-    expect: {verdict: HOLD, codes: [WRONG_LOCATION]}
+    expect: {verdict: HOLD, codes: [WRONG_LOCATION], absent: [MODEL_MISMATCH]}
 
   - id: p7_not_on_order
     photo: p7_l3.jpg

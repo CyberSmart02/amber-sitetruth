@@ -40,15 +40,27 @@ def room_sign(draw: ImageDraw.ImageDraw, room_tag: str, room_name: str, box: tup
     draw.text((x0 + 24, y0 + 100), room_name.upper(), font=font(30), fill=(255, 255, 255))
 
 
+def fitted(draw: ImageDraw.ImageDraw, text: str, size: int, max_w: int) -> ImageFont.ImageFont:
+    """Largest font up to `size` whose text fits in max_w pixels (labels must never be cut off)."""
+    while size > 12:
+        f = font(size)
+        if draw.textlength(text, font=f) <= max_w:
+            return f
+        size -= 2
+    return font(size)
+
+
 def crate_label(draw: ImageDraw.ImageDraw, tag: str, model: str | None, po: str | None,
                 box: tuple[int, int, int, int]) -> None:
     x0, y0, x1, y1 = box
+    max_w = (x1 - x0) - 52
     draw.rectangle(box, fill=(250, 250, 246), outline=(30, 30, 30), width=4)
-    draw.text((x0 + 26, y0 + 18), tag, font=font(92), fill=(10, 10, 10))
+    draw.text((x0 + 26, y0 + 18), tag, font=fitted(draw, tag, 92, max_w), fill=(10, 10, 10))
     if model:
-        draw.text((x0 + 26, y0 + 130), f"MODEL: {model}", font=font(46), fill=(10, 10, 10))
+        line = f"MODEL: {model}"
+        draw.text((x0 + 26, y0 + 130), line, font=fitted(draw, line, 46, max_w), fill=(10, 10, 10))
     if po:
-        draw.text((x0 + 26, y0 + 192), po, font=font(40), fill=(10, 10, 10))
+        draw.text((x0 + 26, y0 + 192), po, font=fitted(draw, po, 40, max_w), fill=(10, 10, 10))
 
 
 def scene(spec: dict, rooms: dict[str, str], seed: int) -> Image.Image:

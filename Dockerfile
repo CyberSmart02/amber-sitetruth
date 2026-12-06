@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY sitetruth ./sitetruth
+RUN pip install --no-cache-dir ".[all]"
+COPY . .
+
+ENTRYPOINT ["sitetruth"]
+CMD ["demo"]

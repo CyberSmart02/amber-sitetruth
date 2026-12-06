@@ -65,7 +65,8 @@ def run_eval(project: str | Path = "data/sample_project", out_dir: str | Path = 
         elapsed = time.perf_counter() - t0
         codes = sorted({f.code for f in r.findings})
         exp_codes = set(case["expect"].get("codes", []))
-        ok = r.verdict.value == case["expect"]["verdict"] and exp_codes <= set(codes)
+        absent = set(case["expect"].get("absent", []))
+        ok = r.verdict.value == case["expect"]["verdict"] and exp_codes <= set(codes) and not (absent & set(codes))
         results.append({"case": case["id"], "photo": case["photo"], "expected": case["expect"]["verdict"],
                         "expected_codes": sorted(exp_codes), "got": r.verdict.value, "codes": codes,
                         "confidence": r.confidence, "needs_human": r.needs_human, "pass": ok,

@@ -156,8 +156,8 @@ class CachedModel:
                 return hit["response"], usage
             if self.mode == "replay" or self.inner is None:
                 raise CacheMiss(
-                    f"No recorded model response for this input ({purpose}). "
-                    "Run once in live mode with OPENAI_API_KEY set, or use the OCR/script offline readers."
+                    f"No recorded model response for this input ({purpose}). This step needs one live run with "
+                    "OPENAI_API_KEY set; its responses are then recorded in data/llm_cache/ for offline replay."
                 )
         response, usage = call()
         if self.mode in ("auto", "record"):

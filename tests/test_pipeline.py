@@ -65,6 +65,7 @@ def test_planted_cases(agent, case):
     codes = {f.code for f in r.findings}
     assert r.verdict == Verdict(case["expect"]["verdict"]), (r.verdict, codes, [f.message for f in r.findings])
     assert set(case["expect"].get("codes", [])) <= codes, codes
+    assert not (set(case["expect"].get("absent", [])) & codes), codes
     # every answer carries its sources, and the photo is always one of them
     assert r.sources and r.sources[0].kind == "photo"
     for f in r.findings:

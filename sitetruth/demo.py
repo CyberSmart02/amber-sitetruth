@@ -48,6 +48,8 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
     photos = {p["file"]: p for p in
               yaml.safe_load((project / "photos" / "manifest.yaml").read_text(encoding="utf-8"))["photos"]}
     saved: dict = {"reader": st.reader.name, "transcriber": st.transcriber.name}
+    if memory is not None:
+        memory.reset()
 
     _hr("What the systems say about CH-2 (before anything is heard on site)")
     row = st.records.schedule["CH-2"]

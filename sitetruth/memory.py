@@ -17,12 +17,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
+import sys
 import threading
 from datetime import datetime, timezone
 from typing import Any
 
 from .schemas import Decision, Sighting, TranscriptSegment
+
+log = logging.getLogger("sitetruth.memory")
 
 
 def _dt(v: Any) -> datetime | None:
@@ -62,6 +66,21 @@ class GraphitiMemory:
     def _call(self, coro, timeout: float = 180.0):
         return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout)
 
+    def _submit(self, coro) -> None:
+        """Fire and forget: used for sightings so a photo check never waits on graph writes."""
+        fut = asyncio.run_coroutine_threadsafe(coro, self._loop)
+        fut.add_done_callback(lambda f: f.exception() and log.warning("graphiti write failed: %s", f.exception()))
+
+    def reset(self) -> None:
+        """Delete this project's episodes and facts (used by the demo so re-runs start clean)."""
+        groups = list(self.groups.values())
+        try:
+            from graphiti_core.utils.maintenance.graph_data_operations import clear_data
+
+            self._call(clear_data(self.g.driver, group_ids=groups))
+        except Exception:
+            self._call(self.g.driver.execute_query("MATCH (n) WHERE n.group_id IN $g DETACH DELETE n", g=groups))
+
     def close(self) -> None:
         try:
             self._call(self.g.close(), timeout=10)
@@ -94,7 +113,7 @@ class GraphitiMemory:
 
         body = json.dumps({"photo": s.photo.ref, "device": s.device_id, "equipment_tag": s.item_tag,
                            "label_model": s.model_raw, "room": s.room_tag, "issues": s.issues})
-        self._call(self.g.add_episode(
+        self._submit(self.g.add_episode(
             name=s.photo.ref, episode_body=body, source=EpisodeType.json,
             source_description=f"site photo {s.photo.ref} ({s.device_id})", reference_time=s.observed_at,
             group_id=self.groups["sightings"],
@@ -139,5 +158,10 @@ def memory_from_env(project: str = "project-alpha"):
         import graphiti_core  # noqa: F401
     except ImportError:
         return None
-    return GraphitiMemory(uri, os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password123"),
-                          project)
+    try:
+        return GraphitiMemory(uri, os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password123"),
+                              project)
+    except Exception as exc:  # Neo4j not running, wrong password, ...: run without long-term memory
+        print(f"[sitetruth] Graphiti memory disabled ({type(exc).__name__}: {str(exc)[:160]}). "
+              "Start it with `docker compose up -d neo4j` or unset NEO4J_URI.", file=sys.stderr)
+        return None
