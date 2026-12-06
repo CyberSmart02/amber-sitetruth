@@ -69,8 +69,8 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 
 | Endpoint | Setting | Notes |
 |---|---|---|
-| Google Gemini (free tier) | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | What we used. Calls are spaced out for free-tier limits. |
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/v1` | Pin one vision-capable model; the model that actually answered is logged per call. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/v1` | What we used. One pinned vision-capable model; the model that actually answered is logged with every call. |
+| Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
 
