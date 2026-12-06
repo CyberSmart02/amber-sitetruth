@@ -57,3 +57,20 @@ def test_grounding_on_sentences_rejects_an_item_said_only_in_another_sentence(re
     from datetime import datetime, timezone
     decisions, flags = ground_decisions(raw, records, segs, "x.mp3", datetime(2026, 11, 28, tzinfo=timezone.utc))
     assert not decisions and flags[0].reason == "ITEM_NOT_IN_QUOTE"
+
+
+def test_a_quote_spanning_two_sentences_is_re_anchored_when_the_cited_index_is_wrong(records):
+    from datetime import datetime, timezone
+
+    from sitetruth.schemas import TranscriptSegment
+
+    segs = [TranscriptSegment(index=0, start=0.0, end=3.0, text="Site manager here."),
+            TranscriptSegment(index=1, start=11.3, end=15.5, text="Then, Chiller CH-2 will not go in the Level 3 Plant Room."),
+            TranscriptSegment(index=2, start=16.3, end=20.3, text="Chiller CH-2 goes to the Level 4 Plant Room instead.")]
+    raw = {"decisions": [{"item_tag": "CH-2", "attribute": "install_location", "value": "L4-PR",
+                          "segment_indices": [14, 2], "speaker_role": "site manager", "confidence": 0.9,
+                          "quote": "Then, Chiller CH-2 will not go in the Level 3 Plant Room. "
+                                   "Chiller CH-2 goes to the Level 4 Plant Room instead."}]}
+    decisions, flags = ground_decisions(raw, records, segs, "w.mp3", datetime(2026, 11, 28, tzinfo=timezone.utc))
+    assert [(d.item_tag, d.value, d.source.locator) for d in decisions] == [("CH-2", "L4-PR", "00:11.3-00:20.3")]
+    assert not flags

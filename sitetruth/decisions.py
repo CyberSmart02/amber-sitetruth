@@ -30,8 +30,9 @@ Supported attributes:
 Rules:
 - item_tag must be one of the known equipment tags. If a conversation mentions an item or room that is not in
   the lists, put it in "unresolved" instead of guessing a close match.
-- quote must be copied word for word from the cited segment(s).
-- segment_indices: the [index] numbers of the segment(s) the quote comes from.
+- quote must be copied word for word from the cited segment(s). Segments are short (about one sentence);
+  a quote may span consecutive segments.
+- segment_indices: the [index] numbers of every segment the quote comes from.
 - speaker_role: the role the speaker states for themselves (e.g. "site manager"), else "unknown".
 - confidence: 0 to 1, how sure you are this is a firm decision.
 
@@ -77,6 +78,20 @@ def _value_mentions(records: ProjectRecords, attr: Attribute, value: str, text: 
         mentioned = any(contains_key(compact(text), k) for k in records.room_keys(room))
         return mentioned, False
     return True, all(negated_before(s, p) for p in positions)
+
+
+def _anchor(quote: str, segments: list[TranscriptSegment], max_window: int = 4) -> list[TranscriptSegment]:
+    """The shortest run of consecutive segments that contains the quote word for word, or []."""
+    q = compact(quote)
+    if not q:
+        return []
+    ordered = sorted(segments, key=lambda s: s.start)
+    for n in range(1, max_window + 1):
+        for i in range(len(ordered) - n + 1):
+            window = ordered[i:i + n]
+            if q in compact(" ".join(s.text for s in window)):
+                return window
+    return []
 
 
 def ground_decisions(
@@ -129,8 +144,8 @@ def ground_decisions(
         cited = [by_index[i] for i in d.get("segment_indices", []) or [] if i in by_index]
         cited_text = " ".join(s.text for s in cited)
         if not quote or not cited or compact(quote) not in compact(cited_text):
-            # re-anchor: the quote may exist in a different segment than cited
-            cited = [s for s in segments if quote and compact(quote) in compact(s.text)]
+            # re-anchor: the quote may sit in other segments than cited, or span consecutive sentences
+            cited = _anchor(quote, segments)
             cited_text = " ".join(s.text for s in cited)
             if not cited:
                 flags.append(Flag(reason="UNGROUNDED_QUOTE", detail=detail))
