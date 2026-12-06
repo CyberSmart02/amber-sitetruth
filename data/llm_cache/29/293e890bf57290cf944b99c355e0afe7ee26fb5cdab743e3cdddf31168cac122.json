@@ -1,15 +1,15 @@
 {
   "key": "293e890bf57290cf944b99c355e0afe7ee26fb5cdab743e3cdddf31168cac122",
   "purpose": "complete_json",
-  "requested_model": "auto/best-chat",
-  "recorded_at": "2026-12-06T05:21:14.959814+00:00",
+  "requested_model": "groq/openai/gpt-oss-120b",
+  "recorded_at": "2026-12-06T06:09:36.927099+00:00",
   "usage": {
-    "model": "allam-2-7b",
-    "requested_model": "auto/best-chat",
+    "model": "openai/gpt-oss-120b",
+    "requested_model": "groq/openai/gpt-oss-120b",
     "endpoint": "http://localhost:20128/api/v1",
-    "input_tokens": 982,
-    "output_tokens": 308,
-    "latency_s": 0.531
+    "input_tokens": 917,
+    "output_tokens": 546,
+    "latency_s": 1.575
   },
   "response": {
     "decisions": [
@@ -17,24 +17,23 @@
         "item_tag": "CH-2",
         "attribute": "install_location",
         "value": "L4-PR",
-        "quote": "Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead.",
         "segment_indices": [
-          16,
-          17
+          4
         ],
-        "speaker_role": "Mechanical Lead",
-        "confidence": 1.0
+        "quote": "Chiller CH-2 goes to the Level 4 Plant Room instead.",
+        "speaker_role": "unknown",
+        "confidence": 0.96
       },
       {
         "item_tag": "AHU-3",
         "attribute": "install_location",
         "value": "L4-PR",
-        "quote": "Mechanical Lead understood air handler AHU-3 stays in the Level 4 Plant Room.",
         "segment_indices": [
-          22
+          6
         ],
-        "speaker_role": "Mechanical Lead",
-        "confidence": 1.0
+        "quote": "Mechanical Lead understood air handler AHU-3 stays in the Level 4 Plant Room.",
+        "speaker_role": "mechanical lead",
+        "confidence": 0.97
       }
     ],
     "unresolved": []

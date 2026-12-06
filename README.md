@@ -38,9 +38,9 @@ It covers all four of the track's directions in one flow:
 | 4 Dec 11:15 | The crew lead photographs the L4 plant room sign: 3 items belong here, CH-2 in place, AHU-3 and EF-4 not seen yet (both delivered to the loading dock). |
 
 SiteTruth answers **HOLD** (live run): *"CH-2 is in L3-PR, but it should go to L4-PR: decided on site
-(speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:11.3-00:20.3)."* The span is the exact two
-sentences ("Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant
-Room instead."). The speaker is "not identified" because the site manager does not re-introduce themselves
+(speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:16.3-00:20.3)."* The span is the exact
+sentence: "Chiller CH-2 goes to the Level 4 Plant Room instead." The sentence before it ("Chiller CH-2 will
+not go in the Level 3 Plant Room") is the negation trap, and is not stored as a decision. The speaker is "not identified" because the site manager does not re-introduce themselves
 on that turn, and SiteTruth does not guess. Asked "what did we know on 2 Dec?", it shows the crew would have
 been following the records, because the decision had not reached the system yet.
 
@@ -82,7 +82,7 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 
 | Endpoint | Setting | Notes |
 |---|---|---|
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used: OmniRoute's `auto/best-chat` route for decision extraction, photos read by local OCR. The model that actually answered is logged with every call (see the table below). Pin one model with `SITETRUTH_TEXT_MODEL` for repeatable runs. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used, with a Groq provider: `SITETRUTH_TEXT_MODEL=groq/openai/gpt-oss-120b` for decision extraction, photos read by local OCR. Pin one model: routes like `auto/best-chat` pick a different model per call. The model that actually answered is logged with every call. |
 | Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
@@ -126,12 +126,12 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
 ```json
 {
   "verdict": "HOLD", "item_tag": "CH-2", "room_seen": "L3-PR", "room_expected": "L4-PR",
-  "room_expected_from": "decision", "confidence": 0.9, "needs_human": true,
+  "room_expected_from": "decision", "confidence": 0.864, "needs_human": true,
   "findings": [{"code": "WRONG_LOCATION", "severity": "blocking",
-    "message": "CH-2 is in L3-PR, but it should go to L4-PR: decided on site (speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:11.3-00:20.3).",
+    "message": "CH-2 is in L3-PR, but it should go to L4-PR: decided on site (speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:16.3-00:20.3).",
     "sources": [{"kind": "photo", "ref": "ch2_l3.jpg", "locator": "sha256:5878daa5c906, device CAM-01"},
-                {"kind": "recording", "ref": "walk_03_l4.mp3", "locator": "00:11.3-00:20.3",
-                 "quote": "Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead."}]}],
+                {"kind": "recording", "ref": "walk_03_l4.mp3", "locator": "00:16.3-00:20.3",
+                 "quote": "Chiller CH-2 goes to the Level 4 Plant Room instead."}]}],
   "actions": [{"type": "hold_work", "target": "CH-2", "summary": "Hold: do not install CH-2 in L3-PR."},
               {"type": "update_record", "target": "equipment_schedule.csv row 3",
                "summary": "Change CH-2 room from L3-PR to L4-PR.",
@@ -234,7 +234,7 @@ spoken room aliases) links all three without asking a model to guess.
 | Step | Model | Where it runs |
 |---|---|---|
 | Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
-| Decision extraction | requested `auto/best-chat`; answered by `allam-2-7b` (all three recordings), per `runs/eval/results.json` | free provider via the local OmniRoute gateway |
+| Decision extraction | OpenAI's open-weight `gpt-oss-120b`, requested as `groq/openai/gpt-oss-120b`; answered by `openai/gpt-oss-120b` on all three recordings, per `runs/eval/results.json` | Groq, through the local OmniRoute gateway |
 | Photo reading | Tesseract OCR (a vision model is optional: `SITETRUTH_VISION_MODEL`) | locally, free |
 | Memory (optional) | Graphiti + Neo4j | self-hosted |
 
@@ -242,10 +242,10 @@ Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval
 
 | Measure | Value |
 |---|---|
-| Photo check (one photo) | 0.89 s median (0.44-0.93 s) / $0 |
-| Ingest one ~25 s recording | 7.7 s median (3.2-8.4 s): speech-to-text 2.5-7.1 s, extraction 0.5-5.9 s / $0 |
-| Full eval (3 recordings + 13 checks) | 2,819 tokens in / 1,109 out, $0 (free provider) |
-| Result | 13/13 photo cases, 4/4 holds, 4/4 unmatched flagged, 0 false alarms, 5/6 decisions extracted, negation trap avoided |
+| Photo check (one photo) | 0.88 s median (0.45-0.93 s), all local / $0 |
+| Ingest one ~25 s recording | 4.3 s median (3.8-8.7 s): speech-to-text 2.5-7.1 s (local), extraction 1.3-1.8 s / $0 on Groq's free tier |
+| Full eval (3 recordings + 13 checks) | 2,640 tokens in / 1,509 out, $0 on Groq's free tier (a fraction of a cent at paid rates: groq.com/pricing) |
+| Result | 13/13 photo cases, 4/4 holds, 4/4 unmatched flagged, 0 false alarms, 6/6 decisions extracted, negation trap avoided |
 
 Every model is a setting: `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL`, `SITETRUTH_WHISPER_MODEL`.
 
@@ -259,9 +259,13 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 - The flite voices are robotic; real site audio with noise will need a stronger speech model.
 - Speakers are identified only when they introduce themselves; a turn without an introduction is "speaker not
   identified". Reliable attribution needs speaker diarization.
-- `auto/best-chat` routes each call to whichever free model is up, so extraction can vary between live runs
-  (the small model that answered missed the P-7 decision; grounding flagged it). Pin `SITETRUTH_TEXT_MODEL`
-  for repeatable runs.
+- Model choice matters: with OmniRoute's `auto/best-chat` route a small model (`allam-2-7b`) answered and missed
+  the P-7 decision (grounding flagged it rather than storing a wrong one); pinned `gpt-oss-120b` got 6/6.
+- No vision model was available through our gateway, so photos are read by OCR. A vision model
+  (`SITETRUTH_VISION_MODEL`) is supported and cross-checked against OCR, but was not part of this eval.
+- Speaker grounding accepts a role introduced earlier in the recording. When a speech-to-text slip hides an
+  introduction ("Mechanical Add" for "Mechanical lead"), the earlier speaker can be credited: P-7 is credited
+  to the site manager, though the mechanical lead said it.
 - One sample project, two attributes (install location, model). Quantities and delivery checks would
   reuse the same store and grounding.
 
