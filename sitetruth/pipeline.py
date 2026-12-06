@@ -230,7 +230,8 @@ class SiteTruth:
         loc = current["install_location"]
         if loc:
             d = loc[0]
-            summary.append(f"{tag} goes to {d['value']} - {d['speaker_role']}, {fmt(parse_time(d['valid_from']))} "
+            who = d["speaker_role"] if d["speaker_role"] != "unknown" else "speaker not identified"
+            summary.append(f"{tag} goes to {d['value']} - {who}, {fmt(parse_time(d['valid_from']))} "
                            f"({d['source']['ref']} {d['source'].get('locator') or ''}).")
             if row and row.room_tag != d["value"]:
                 summary.append(f"Equipment schedule still says {row.room_tag}: out of date.")

@@ -119,3 +119,34 @@ def test_extract_decisions_end_to_end_with_fake_model(records):
 def test_prompt_lists_rooms_and_tags(records):
     p = build_prompt(records, walk03_segments())
     assert "Level 4 Plant Room" in p and "SWB-1" in p
+
+
+def test_speaker_role_is_kept_only_if_introduced_at_or_before_the_quote(records):
+    from datetime import datetime, timezone
+
+    from sitetruth.decisions import ground_decisions
+    from sitetruth.schemas import TranscriptSegment
+
+    segs = [TranscriptSegment(index=0, start=0.0, end=3.0, text="Site Manager here, Level 4 walk."),
+            TranscriptSegment(index=1, start=4.0, end=8.0, text="Chiller CH-2 goes to the Level 4 Plant Room."),
+            TranscriptSegment(index=2, start=9.0, end=12.0, text="Mechanical Lead understood.")]
+
+    def role(claimed):
+        raw = {"decisions": [{"item_tag": "CH-2", "attribute": "install_location", "value": "L4-PR",
+                              "segment_indices": [1], "quote": segs[1].text, "speaker_role": claimed,
+                              "confidence": 0.9}]}
+        ds, _ = ground_decisions(raw, records, segs, "w.mp3", datetime(2026, 11, 28, tzinfo=timezone.utc))
+        return ds[0].speaker_role
+
+    assert role("Site Manager") == "site manager"
+    assert role("mechanical lead") == "unknown"  # introduced only after the quote
+    assert role("vendor") == "unknown"           # never introduced
+    assert role("") == "unknown"
+
+
+def test_introduced_role_tolerates_small_speech_to_text_slips():
+    from sitetruth.decisions import introduced_role
+
+    assert introduced_role("Procurement led vendor be cannot ship") == "procurement lead"
+    assert introduced_role("This is the project engineer.") == "project engineer"
+    assert introduced_role("Then, Chiller CH-2 will not go") is None

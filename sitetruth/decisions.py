@@ -11,6 +11,7 @@ Anything that fails is returned as a Flag for a person, never stored.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 
 from .records import ProjectRecords
@@ -33,7 +34,9 @@ Rules:
 - quote must be copied word for word from the cited segment(s). Segments are short (about one sentence);
   a quote may span consecutive segments.
 - segment_indices: the [index] numbers of every segment the quote comes from.
-- speaker_role: the role the speaker states for themselves (e.g. "site manager"), else "unknown".
+- speaker_role: the role of the person who says the quote, as they introduced themselves earlier in the
+  transcript (e.g. "Site manager here" -> "site manager"). A speaker keeps talking until another person
+  introduces themselves. If no role was stated, "unknown".
 - confidence: 0 to 1, how sure you are this is a firm decision.
 
 Return JSON only:
@@ -78,6 +81,55 @@ def _value_mentions(records: ProjectRecords, attr: Attribute, value: str, text: 
         mentioned = any(contains_key(compact(text), k) for k in records.room_keys(room))
         return mentioned, False
     return True, all(negated_before(s, p) for p in positions)
+
+
+ROLES = (
+    "site manager", "project manager", "project engineer", "site engineer", "structural engineer",
+    "mechanical lead", "electrical lead", "procurement lead", "mep coordinator", "safety officer",
+    "quality inspector", "commissioning lead", "superintendent", "foreman", "architect", "owner's rep",
+)
+
+
+def _edit(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def _role_match(words: list[str], role: str) -> bool:
+    """`words` start with `role`: first word exact, later words allowing small speech-to-text slips
+    ("Procurement led" for procurement lead, "Mechanical Add" for mechanical lead)."""
+    parts = role.split()
+    if len(words) < len(parts) or words[0] != parts[0]:
+        return False
+    return all(w == p or (len(p) >= 4 and _edit(w, p) <= 2) for w, p in zip(words[1:], parts[1:]))
+
+
+def introduced_role(text: str) -> str | None:
+    """The role a speaker introduces at the start of a segment ("Site manager here.", "Structural engineer."),
+    or None."""
+    words = re.sub(r"[^a-z' ]", " ", text.lower()).split()
+    if words[:2] == ["this", "is"]:
+        words = words[3:] if len(words) > 2 and words[2] == "the" else words[2:]
+    return next((r for r in ROLES if _role_match(words, r)), None)
+
+
+def _grounded_role(claimed: str, first_cited: TranscriptSegment, segments: list[TranscriptSegment]) -> str:
+    """Keep the model's speaker role only if that role introduced themselves at or before the quote.
+
+    The transcript carries no voice identity, and speakers do not re-introduce themselves on every turn,
+    so the role is the one field the model could otherwise invent. Unsupported roles become "unknown".
+    """
+    claimed_words = re.sub(r"[^a-z' ]", " ", (claimed or "").lower()).split()
+    role = next((r for r in ROLES if claimed_words == r.split() or _role_match(claimed_words, r)), None)
+    if role is None:
+        return "unknown"
+    seen = {introduced_role(s.text) for s in segments if s.start <= first_cited.start}
+    return role if role in seen else "unknown"
 
 
 def _anchor(quote: str, segments: list[TranscriptSegment], max_window: int = 4) -> list[TranscriptSegment]:
@@ -169,7 +221,7 @@ def ground_decisions(
             continue
 
         conf = max(0.0, min(1.0, float(d.get("confidence", 0.5) or 0.5)))
-        role = (d.get("speaker_role") or "unknown").strip().lower() or "unknown"
+        role = _grounded_role(d.get("speaker_role") or "", cited[0], segments)
         if role == "unknown":
             conf *= 0.9
         if attr is Attribute.model:

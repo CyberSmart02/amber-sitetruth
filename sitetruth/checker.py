@@ -42,7 +42,8 @@ def fmt(dt: datetime) -> str:
 
 def _said(d: StoredDecision) -> str:
     where = f"{d.source.ref} at {d.source.locator}" if d.source.locator else d.source.ref
-    return f"{d.speaker_role}, {fmt(d.valid_from)}, {where}"
+    who = d.speaker_role if d.speaker_role != "unknown" else "speaker not identified"
+    return f"{who}, {fmt(d.valid_from)}, {where}"
 
 
 def _po_ref_matches(raw: str, records: ProjectRecords, item: str) -> bool | None:
