@@ -1,0 +1,54 @@
+{
+  "key": "bf65209bc9db8177aaf42cda1ffcc9c20797f241205c38bbc1df2217bfaabb31",
+  "purpose": "complete_json",
+  "requested_model": "auto/best-chat",
+  "recorded_at": "2026-12-06T05:21:14.418957+00:00",
+  "usage": {
+    "model": "allam-2-7b",
+    "requested_model": "auto/best-chat",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 913,
+    "output_tokens": 388,
+    "latency_s": 0.659
+  },
+  "response": {
+    "decisions": [
+      {
+        "item_tag": "EF-4",
+        "attribute": "model",
+        "value": "EF-45",
+        "segment_indices": [
+          1,
+          3
+        ],
+        "quote": "They can ship model EF-45 this week, same duty, larger frame.",
+        "speaker_role": "vendor",
+        "confidence": 1
+      },
+      {
+        "item_tag": "EF-4",
+        "attribute": "install_location",
+        "value": "L3-PR",
+        "segment_indices": [
+          2,
+          3
+        ],
+        "quote": "Site manager approved.",
+        "speaker_role": "site manager",
+        "confidence": 1
+      },
+      {
+        "item_tag": "CT-9",
+        "attribute": "install_location",
+        "value": "roof",
+        "segment_indices": [
+          4
+        ],
+        "quote": "Also, cooling tower CT-9 will go on the roof.",
+        "speaker_role": "unknown",
+        "confidence": 1
+      }
+    ],
+    "unresolved": []
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "key": "5b86634828039d466d87ba9f47cce6280042c1fe10e01da74868b33944a4df17",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T05:06:06.686935+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 23.86,
+    "latency_s": 2.54,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 22.86,
+      "text": "Procurement led vendor be cannot ship exhaust fan model EF-40 before January. They can ship model EF-45 this week, same duty, larger frame. Site manager approved. We accept model EF-45 for exhaust fan EF-4. Also, cooling tower CT-9 will go on the roof.",
+      "words": [
+        {
+          "start": 0.0,
+          "end": 0.84,
+          "word": " Procurement"
+        },
+        {
+          "start": 0.84,
+          "end": 1.02,
+          "word": " led"
+        },
+        {
+          "start": 1.02,
+          "end": 1.46,
+          "word": " vendor"
+        },
+        {
+          "start": 1.46,
+          "end": 1.62,
+          "word": " be"
+        },
+        {
+          "start": 1.62,
+          "end": 1.96,
+          "word": " cannot"
+        },
+        {
+          "start": 1.96,
+          "end": 2.3,
+          "word": " ship"
+        },
+        {
+          "start": 2.3,
+          "end": 2.6,
+          "word": " exhaust"
+        },
+        {
+          "start": 2.6,
+          "end": 2.94,
+          "word": " fan"
+        },
+        {
+          "start": 2.94,
+          "end": 3.2,
+          "word": " model"
+        },
+        {
+          "start": 3.2,
+          "end": 3.46,
+          "word": " EF"
+        },
+        {
+          "start": 3.46,
+          "end": 4.02,
+          "word": "-40"
+        },
+        {
+          "start": 4.02,
+          "end": 4.4,
+          "word": " before"
+        },
+        {
+          "start": 4.4,
+          "end": 5.18,
+          "word": " January."
+        },
+        {
+          "start": 6.1,
+          "end": 6.48,
+          "word": " They"
+        },
+        {
+          "start": 6.48,
+          "end": 6.66,
+          "word": " can"
+        },
+        {
+          "start": 6.66,
+          "end": 6.92,
+          "word": " ship"
+        },
+        {
+          "start": 6.92,
+          "end": 7.22,
+          "word": " model"
+        },
+        {
+          "start": 7.22,
+          "end": 7.62,
+          "word": " EF"
+        },
+        {
+          "start": 7.62,
+          "end": 8.36,
+          "word": "-45"
+        },
+        {
+          "start": 8.36,
+          "end": 8.8,
+          "word": " this"
+        },
+        {
+          "start": 8.8,
+          "end": 9.06,
+          "word": " week,"
+        },
+        {
+          "start": 9.32,
+          "end": 9.54,
+          "word": " same"
+        },
+        {
+          "start": 9.54,
+          "end": 9.76,
+          "word": " duty,"
+        },
+        {
+          "start": 10.22,
+          "end": 10.46,
+          "word": " larger"
+        },
+        {
+          "start": 10.46,
+          "end": 10.98,
+          "word": " frame."
+        },
+        {
+          "start": 11.7,
+          "end": 12.34,
+          "word": " Site"
+        },
+        {
+          "start": 12.34,
+          "end": 12.88,
+          "word": " manager"
+        },
+        {
+          "start": 12.88,
+          "end": 13.58,
+          "word": " approved."
+        },
+        {
+          "start": 13.96,
+          "end": 14.0,
+          "word": " We"
+        },
+        {
+          "start": 14.0,
+          "end": 14.26,
+          "word": " accept"
+        },
+        {
+          "start": 14.26,
+          "end": 14.74,
+          "word": " model"
+        },
+        {
+          "start": 14.74,
+          "end": 15.2,
+          "word": " EF"
+        },
+        {
+          "start": 15.2,
+          "end": 15.98,
+          "word": "-45"
+        },
+        {
+          "start": 15.98,
+          "end": 16.68,
+          "word": " for"
+        },
+        {
+          "start": 16.68,
+          "end": 16.94,
+          "word": " exhaust"
+        },
+        {
+          "start": 16.94,
+          "end": 17.44,
+          "word": " fan"
+        },
+        {
+          "start": 17.44,
+          "end": 17.68,
+          "word": " EF"
+        },
+        {
+          "start": 17.68,
+          "end": 18.5,
+          "word": "-4."
+        },
+        {
+          "start": 19.32,
+          "end": 20.0,
+          "word": " Also,"
+        },
+        {
+          "start": 20.34,
+          "end": 20.64,
+          "word": " cooling"
+        },
+        {
+          "start": 20.64,
+          "end": 20.98,
+          "word": " tower"
+        },
+        {
+          "start": 20.98,
+          "end": 21.32,
+          "word": " CT"
+        },
+        {
+          "start": 21.32,
+          "end": 22.04,
+          "word": "-9"
+        },
+        {
+          "start": 22.04,
+          "end": 22.28,
+          "word": " will"
+        },
+        {
+          "start": 22.28,
+          "end": 22.42,
+          "word": " go"
+        },
+        {
+          "start": 22.42,
+          "end": 22.58,
+          "word": " on"
+        },
+        {
+          "start": 22.58,
+          "end": 22.7,
+          "word": " the"
+        },
+        {
+          "start": 22.7,
+          "end": 22.86,
+          "word": " roof."
+        }
+      ]
+    }
+  ]
+}

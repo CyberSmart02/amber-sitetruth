@@ -1,0 +1,52 @@
+{
+  "key": "dd32026640569c92c3471e3c9cf1168e42af17006faa90981a91a9b2474b2ded",
+  "purpose": "complete_json",
+  "requested_model": "auto/best-chat",
+  "recorded_at": "2026-12-06T05:21:13.746441+00:00",
+  "usage": {
+    "model": "allam-2-7b",
+    "requested_model": "auto/best-chat",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 924,
+    "output_tokens": 413,
+    "latency_s": 5.883
+  },
+  "response": {
+    "decisions": [
+      {
+        "item_tag": "CH-1",
+        "attribute": "install_location",
+        "value": "L3-PR",
+        "segment_indices": [
+          1
+        ],
+        "quote": "Chiller's CH-1 and CH-2 stay in the Level 3 Plant Room, as per Schedule Revision 2.",
+        "speaker_role": "Site Manager",
+        "confidence": 1
+      },
+      {
+        "item_tag": "CH-2",
+        "attribute": "install_location",
+        "value": "L3-PR",
+        "segment_indices": [
+          1
+        ],
+        "quote": "Chiller's CH-1 and CH-2 stay in the Level 3 Plant Room, as per Schedule Revision 2.",
+        "speaker_role": "Site Manager",
+        "confidence": 1
+      },
+      {
+        "item_tag": "P-7",
+        "attribute": "install_location",
+        "value": "L3-PR",
+        "segment_indices": [
+          2
+        ],
+        "quote": "Agreed.",
+        "speaker_role": "Site Manager",
+        "confidence": 1
+      }
+    ],
+    "unresolved": []
+  }
+}

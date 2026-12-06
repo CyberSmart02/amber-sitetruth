@@ -1,0 +1,283 @@
+{
+  "key": "d57c01d7cf81ab6fa92ee06a68483df1434ce9eadd564a4c849404dc9c5562b0",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T05:06:04.144945+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 21.88,
+    "latency_s": 2.547,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 11.5,
+      "text": "Site Manager here, starting the Level 3 Plant Room Walk. Chiller's CH-1 and CH-2 stay in the Level 3 Plant Room, as per Schedule Revision 2.",
+      "words": [
+        {
+          "start": 0.0,
+          "end": 0.42,
+          "word": " Site"
+        },
+        {
+          "start": 0.42,
+          "end": 0.88,
+          "word": " Manager"
+        },
+        {
+          "start": 0.88,
+          "end": 1.3,
+          "word": " here,"
+        },
+        {
+          "start": 1.4,
+          "end": 1.74,
+          "word": " starting"
+        },
+        {
+          "start": 1.74,
+          "end": 2.0,
+          "word": " the"
+        },
+        {
+          "start": 2.0,
+          "end": 2.14,
+          "word": " Level"
+        },
+        {
+          "start": 2.14,
+          "end": 2.58,
+          "word": " 3"
+        },
+        {
+          "start": 2.58,
+          "end": 2.9,
+          "word": " Plant"
+        },
+        {
+          "start": 2.9,
+          "end": 3.22,
+          "word": " Room"
+        },
+        {
+          "start": 3.22,
+          "end": 3.64,
+          "word": " Walk."
+        },
+        {
+          "start": 4.54,
+          "end": 5.24,
+          "word": " Chiller's"
+        },
+        {
+          "start": 5.24,
+          "end": 5.46,
+          "word": " CH"
+        },
+        {
+          "start": 5.46,
+          "end": 6.06,
+          "word": "-1"
+        },
+        {
+          "start": 6.06,
+          "end": 6.32,
+          "word": " and"
+        },
+        {
+          "start": 6.32,
+          "end": 6.7,
+          "word": " CH"
+        },
+        {
+          "start": 6.7,
+          "end": 7.28,
+          "word": "-2"
+        },
+        {
+          "start": 7.28,
+          "end": 7.58,
+          "word": " stay"
+        },
+        {
+          "start": 7.58,
+          "end": 7.9,
+          "word": " in"
+        },
+        {
+          "start": 7.9,
+          "end": 8.02,
+          "word": " the"
+        },
+        {
+          "start": 8.02,
+          "end": 8.18,
+          "word": " Level"
+        },
+        {
+          "start": 8.18,
+          "end": 8.6,
+          "word": " 3"
+        },
+        {
+          "start": 8.6,
+          "end": 8.84,
+          "word": " Plant"
+        },
+        {
+          "start": 8.84,
+          "end": 9.24,
+          "word": " Room,"
+        },
+        {
+          "start": 9.24,
+          "end": 9.86,
+          "word": " as"
+        },
+        {
+          "start": 9.86,
+          "end": 10.02,
+          "word": " per"
+        },
+        {
+          "start": 10.02,
+          "end": 10.52,
+          "word": " Schedule"
+        },
+        {
+          "start": 10.52,
+          "end": 10.96,
+          "word": " Revision"
+        },
+        {
+          "start": 10.96,
+          "end": 11.5,
+          "word": " 2."
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "start": 12.22,
+      "end": 17.6,
+      "text": "Mechanical Add, Condenser Pump P-7 also goes in the Level 3 Plant Room.",
+      "words": [
+        {
+          "start": 12.22,
+          "end": 12.9,
+          "word": " Mechanical"
+        },
+        {
+          "start": 12.9,
+          "end": 13.48,
+          "word": " Add,"
+        },
+        {
+          "start": 13.94,
+          "end": 14.38,
+          "word": " Condenser"
+        },
+        {
+          "start": 14.38,
+          "end": 14.6,
+          "word": " Pump"
+        },
+        {
+          "start": 14.6,
+          "end": 15.0,
+          "word": " P"
+        },
+        {
+          "start": 15.0,
+          "end": 15.48,
+          "word": "-7"
+        },
+        {
+          "start": 15.48,
+          "end": 15.9,
+          "word": " also"
+        },
+        {
+          "start": 15.9,
+          "end": 16.2,
+          "word": " goes"
+        },
+        {
+          "start": 16.2,
+          "end": 16.42,
+          "word": " in"
+        },
+        {
+          "start": 16.42,
+          "end": 16.52,
+          "word": " the"
+        },
+        {
+          "start": 16.52,
+          "end": 16.66,
+          "word": " Level"
+        },
+        {
+          "start": 16.66,
+          "end": 17.1,
+          "word": " 3"
+        },
+        {
+          "start": 17.1,
+          "end": 17.32,
+          "word": " Plant"
+        },
+        {
+          "start": 17.32,
+          "end": 17.6,
+          "word": " Room."
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "start": 18.28,
+      "end": 21.1,
+      "text": "Agreed. Next Walk is on the 28th.",
+      "words": [
+        {
+          "start": 18.28,
+          "end": 18.76,
+          "word": " Agreed."
+        },
+        {
+          "start": 19.18,
+          "end": 19.24,
+          "word": " Next"
+        },
+        {
+          "start": 19.24,
+          "end": 19.64,
+          "word": " Walk"
+        },
+        {
+          "start": 19.64,
+          "end": 19.88,
+          "word": " is"
+        },
+        {
+          "start": 19.88,
+          "end": 20.04,
+          "word": " on"
+        },
+        {
+          "start": 20.04,
+          "end": 20.16,
+          "word": " the"
+        },
+        {
+          "start": 20.16,
+          "end": 21.1,
+          "word": " 28th."
+        }
+      ]
+    }
+  ]
+}

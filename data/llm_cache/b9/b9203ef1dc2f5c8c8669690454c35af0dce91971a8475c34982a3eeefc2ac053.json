@@ -1,0 +1,342 @@
+{
+  "key": "b9203ef1dc2f5c8c8669690454c35af0dce91971a8475c34982a3eeefc2ac053",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T05:06:13.813095+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 29.2,
+    "latency_s": 7.124,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 28.44,
+      "text": "Site Manager here, Level 4 Walk 28th November. Structural Engineer, the Level 3 Slab Check came back. It cannot take a second chiller. Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead. Update the schedule. Mechanical Lead understood air handler AHU-3 stays in the Level 4 Plant Room.",
+      "words": [
+        {
+          "start": 0.0,
+          "end": 0.44,
+          "word": " Site"
+        },
+        {
+          "start": 0.44,
+          "end": 0.9,
+          "word": " Manager"
+        },
+        {
+          "start": 0.9,
+          "end": 1.32,
+          "word": " here,"
+        },
+        {
+          "start": 1.48,
+          "end": 1.64,
+          "word": " Level"
+        },
+        {
+          "start": 1.64,
+          "end": 2.12,
+          "word": " 4"
+        },
+        {
+          "start": 2.12,
+          "end": 2.44,
+          "word": " Walk"
+        },
+        {
+          "start": 2.44,
+          "end": 3.54,
+          "word": " 28th"
+        },
+        {
+          "start": 3.54,
+          "end": 3.98,
+          "word": " November."
+        },
+        {
+          "start": 5.02,
+          "end": 5.74,
+          "word": " Structural"
+        },
+        {
+          "start": 5.74,
+          "end": 6.12,
+          "word": " Engineer,"
+        },
+        {
+          "start": 6.56,
+          "end": 6.62,
+          "word": " the"
+        },
+        {
+          "start": 6.62,
+          "end": 6.82,
+          "word": " Level"
+        },
+        {
+          "start": 6.82,
+          "end": 7.26,
+          "word": " 3"
+        },
+        {
+          "start": 7.26,
+          "end": 7.68,
+          "word": " Slab"
+        },
+        {
+          "start": 7.68,
+          "end": 7.82,
+          "word": " Check"
+        },
+        {
+          "start": 7.82,
+          "end": 8.28,
+          "word": " came"
+        },
+        {
+          "start": 8.28,
+          "end": 8.5,
+          "word": " back."
+        },
+        {
+          "start": 8.8,
+          "end": 8.88,
+          "word": " It"
+        },
+        {
+          "start": 8.88,
+          "end": 9.08,
+          "word": " cannot"
+        },
+        {
+          "start": 9.08,
+          "end": 9.52,
+          "word": " take"
+        },
+        {
+          "start": 9.52,
+          "end": 9.66,
+          "word": " a"
+        },
+        {
+          "start": 9.66,
+          "end": 9.92,
+          "word": " second"
+        },
+        {
+          "start": 9.92,
+          "end": 10.34,
+          "word": " chiller."
+        },
+        {
+          "start": 11.32,
+          "end": 11.78,
+          "word": " Then,"
+        },
+        {
+          "start": 11.92,
+          "end": 12.12,
+          "word": " Chiller"
+        },
+        {
+          "start": 12.12,
+          "end": 12.56,
+          "word": " CH"
+        },
+        {
+          "start": 12.56,
+          "end": 13.2,
+          "word": "-2"
+        },
+        {
+          "start": 13.2,
+          "end": 13.44,
+          "word": " will"
+        },
+        {
+          "start": 13.44,
+          "end": 13.68,
+          "word": " not"
+        },
+        {
+          "start": 13.68,
+          "end": 13.92,
+          "word": " go"
+        },
+        {
+          "start": 13.92,
+          "end": 14.14,
+          "word": " in"
+        },
+        {
+          "start": 14.14,
+          "end": 14.26,
+          "word": " the"
+        },
+        {
+          "start": 14.26,
+          "end": 14.42,
+          "word": " Level"
+        },
+        {
+          "start": 14.42,
+          "end": 14.86,
+          "word": " 3"
+        },
+        {
+          "start": 14.86,
+          "end": 15.2,
+          "word": " Plant"
+        },
+        {
+          "start": 15.2,
+          "end": 15.46,
+          "word": " Room."
+        },
+        {
+          "start": 16.34,
+          "end": 16.96,
+          "word": " Chiller"
+        },
+        {
+          "start": 16.96,
+          "end": 17.34,
+          "word": " CH"
+        },
+        {
+          "start": 17.34,
+          "end": 17.98,
+          "word": "-2"
+        },
+        {
+          "start": 17.98,
+          "end": 18.16,
+          "word": " goes"
+        },
+        {
+          "start": 18.16,
+          "end": 18.44,
+          "word": " to"
+        },
+        {
+          "start": 18.44,
+          "end": 18.62,
+          "word": " the"
+        },
+        {
+          "start": 18.62,
+          "end": 18.78,
+          "word": " Level"
+        },
+        {
+          "start": 18.78,
+          "end": 19.22,
+          "word": " 4"
+        },
+        {
+          "start": 19.22,
+          "end": 19.4,
+          "word": " Plant"
+        },
+        {
+          "start": 19.4,
+          "end": 19.82,
+          "word": " Room"
+        },
+        {
+          "start": 19.82,
+          "end": 20.3,
+          "word": " instead."
+        },
+        {
+          "start": 20.64,
+          "end": 20.92,
+          "word": " Update"
+        },
+        {
+          "start": 20.92,
+          "end": 21.32,
+          "word": " the"
+        },
+        {
+          "start": 21.32,
+          "end": 21.66,
+          "word": " schedule."
+        },
+        {
+          "start": 22.7,
+          "end": 23.14,
+          "word": " Mechanical"
+        },
+        {
+          "start": 23.14,
+          "end": 23.76,
+          "word": " Lead"
+        },
+        {
+          "start": 23.76,
+          "end": 24.26,
+          "word": " understood"
+        },
+        {
+          "start": 24.26,
+          "end": 24.98,
+          "word": " air"
+        },
+        {
+          "start": 24.98,
+          "end": 25.34,
+          "word": " handler"
+        },
+        {
+          "start": 25.34,
+          "end": 26.28,
+          "word": " AHU"
+        },
+        {
+          "start": 26.28,
+          "end": 26.64,
+          "word": "-3"
+        },
+        {
+          "start": 26.64,
+          "end": 26.88,
+          "word": " stays"
+        },
+        {
+          "start": 26.88,
+          "end": 27.14,
+          "word": " in"
+        },
+        {
+          "start": 27.14,
+          "end": 27.26,
+          "word": " the"
+        },
+        {
+          "start": 27.26,
+          "end": 27.42,
+          "word": " Level"
+        },
+        {
+          "start": 27.42,
+          "end": 27.92,
+          "word": " 4"
+        },
+        {
+          "start": 27.92,
+          "end": 28.08,
+          "word": " Plant"
+        },
+        {
+          "start": 28.08,
+          "end": 28.44,
+          "word": " Room."
+        }
+      ]
+    }
+  ]
+}
