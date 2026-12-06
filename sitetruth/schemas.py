@@ -144,3 +144,4 @@ class CheckResult(BaseModel):
     sighting: Sighting
     valid_at: datetime
     knowledge_as_of: datetime
+    usage: dict[str, Any] = Field(default_factory=dict)
