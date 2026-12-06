@@ -69,7 +69,7 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 
 | Endpoint | Setting | Notes |
 |---|---|---|
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used, with a Groq provider: `gpt-oss-120b` for decision extraction, photos read by local OCR. One pinned model; the model that actually answered is logged with every call. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used: OmniRoute's `auto/best-chat` route for decision extraction, photos read by local OCR. The model that actually answered is logged with every call (see the table below). Pin one model with `SITETRUTH_TEXT_MODEL` for repeatable runs. |
 | Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
@@ -183,18 +183,18 @@ spoken room aliases) links all three without asking a model to guess.
 | Step | Model | Where it runs |
 |---|---|---|
 | Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
-| Decision extraction | OpenAI `gpt-oss-120b` (open-weight), served by Groq through OmniRoute <!-- confirm exact id from runs/eval/results.json --> | Groq via local OmniRoute gateway |
+| Decision extraction | requested `auto/best-chat`; answered by `allam-2-7b` (walk_01, walk_03) and `openai/gpt-oss-120b` (call_05), per `runs/eval/results.json` | free providers via the local OmniRoute gateway |
 | Photo reading | Tesseract OCR (a vision model is optional: `SITETRUTH_VISION_MODEL`) | locally, free |
 | Memory (optional) | Graphiti + Neo4j | self-hosted |
 
 Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval/results.md`):
 
-<!-- FILL IN after the live eval run -->
 | Measure | Value |
 |---|---|
-| Photo check (one photo) | _median s_ / _$_ |
-| Ingest one ~25 s recording | _s_ / _$_ |
-| Full eval (3 recordings + 13 checks) | _tokens in / out_, _$_ |
+| Photo check (one photo) | 0.95 s median (0.49-1.06 s) / $0 |
+| Ingest one ~25 s recording | 6.3 s median (3.2-15.1 s): speech-to-text 2.3-3.1 s, extraction 0.8-12.1 s / $0 |
+| Full eval (3 recordings + 13 checks) | 2,376 tokens in / 1,601 out, $0 (free providers) |
+| Result | 13/13 photo cases, 4/4 holds, 4/4 unmatched flagged, 0 false alarms, 5/6 decisions extracted, negation trap avoided |
 
 Every model is a setting: `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL`, `SITETRUTH_WHISPER_MODEL`.
 
