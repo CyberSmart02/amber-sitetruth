@@ -1,0 +1,7 @@
+tag,description,manufacturer,model,room_tag,rev,issued
+CH-1,Water-cooled chiller 500 TR,Sample Vendor A,CHL-500W,L3-PR,Rev 2,2026-11-20
+CH-2,Water-cooled chiller 500 TR,Sample Vendor A,CHL-500W,L3-PR,Rev 2,2026-11-20
+P-7,Condenser water pump 75 kW,Sample Vendor D,CWP-75,L3-PR,Rev 2,2026-11-20
+AHU-3,Air handling unit 12000 CFM,Sample Vendor B,AHU-12K,L4-PR,Rev 2,2026-11-20
+EF-4,Exhaust fan 40 inch,Sample Vendor B,EF-40,L4-PR,Rev 2,2026-11-20
+SWB-1,Main switchboard 480 V 3000 A,Sample Vendor C,SWB-3000-480,L2-ER,Rev 2,2026-11-20

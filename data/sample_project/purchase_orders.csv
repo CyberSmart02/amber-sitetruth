@@ -1,0 +1,6 @@
+po_number,line,tag,description,manufacturer,model,qty,deliver_to,status
+PO-1042,1,CH-1,Water-cooled chiller 500 TR,Sample Vendor A,CHL-500W,1,L1-LD,delivered
+PO-1042,2,CH-2,Water-cooled chiller 500 TR,Sample Vendor A,CHL-500W,1,L1-LD,delivered
+PO-1043,1,AHU-3,Air handling unit 12000 CFM,Sample Vendor B,AHU-12K,1,L1-LD,delivered
+PO-1043,2,EF-4,Exhaust fan 40 inch,Sample Vendor B,EF-40,1,L1-LD,delivered
+PO-1044,1,SWB-1,Main switchboard 480 V 3000 A,Sample Vendor C,SWB-3000-480,1,L1-LD,delivered

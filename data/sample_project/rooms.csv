@@ -1,0 +1,6 @@
+room_tag,level,name,drawing_sheet,aliases
+L1-LD,1,Level 1 Loading Dock,A-101,level 1 loading dock;loading dock
+L2-ER,2,Level 2 Electrical Room,E-201,level 2 electrical room;l2 electrical room
+L3-PR,3,Level 3 Plant Room,M-301,level 3 plant room;l3 plant room;third floor plant room
+L4-PR,4,Level 4 Plant Room,M-401,level 4 plant room;l4 plant room;fourth floor plant room
+YARD-B3,0,Laydown Yard Bay 3,C-001,yard bay 3;laydown bay 3

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sitetruth"
+version = "0.1.0"
+description = "Site-aware context agent for Amber: checks what the site shows against what the systems know and what was decided out loud."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "Pillow>=10.0",
+  "mcp>=2.3,<3",
+]
+
+[project.optional-dependencies]
+llm = ["openai>=1.40"]
+ocr = ["pytesseract>=0.3.10"]
+graphiti = ["graphiti-core>=0.11", "neo4j>=5.20"]
+dev = ["pytest>=8"]
+all = ["openai>=1.40", "pytesseract>=0.3.10", "graphiti-core>=0.11", "neo4j>=5.20", "pytest>=8"]
+
+[project.scripts]
+sitetruth = "sitetruth.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sitetruth*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
