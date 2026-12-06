@@ -148,9 +148,7 @@ class LLMLabelReader:
         except CacheMiss:
             if not tesseract_available():
                 raise
-            fallback = OCRLabelReader().read(img, image_bytes)
-            fallback.reader = "ocr-tesseract (no recorded vision answer)"
-            return fallback
+            return OCRLabelReader().read(img, image_bytes)  # no recorded vision answer: read with local OCR
         label = raw.get("equipment_label") or {}
         all_text = raw.get("all_text") or []
         if isinstance(all_text, list):

@@ -69,7 +69,7 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 
 | Endpoint | Setting | Notes |
 |---|---|---|
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/v1` | What we used. One pinned vision-capable model; the model that actually answered is logged with every call. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used, with a Groq provider: `gpt-oss-120b` for decision extraction, photos read by local OCR. One pinned model; the model that actually answered is logged with every call. |
 | Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
@@ -183,8 +183,8 @@ spoken room aliases) links all three without asking a model to guess.
 | Step | Model | Where it runs |
 |---|---|---|
 | Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
-| Decision extraction | <!-- FILL: model that answered, from runs/eval/results.md --> | model endpoint |
-| Photo reading | <!-- FILL --> (vision), cross-checked with Tesseract OCR | endpoint + local OCR |
+| Decision extraction | OpenAI `gpt-oss-120b` (open-weight), served by Groq through OmniRoute <!-- confirm exact id from runs/eval/results.json --> | Groq via local OmniRoute gateway |
+| Photo reading | Tesseract OCR (a vision model is optional: `SITETRUTH_VISION_MODEL`) | locally, free |
 | Memory (optional) | Graphiti + Neo4j | self-hosted |
 
 Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval/results.md`):

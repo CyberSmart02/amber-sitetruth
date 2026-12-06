@@ -11,3 +11,5 @@ runs/
 *.db
 !data/**/*.db
 .cache/
+*.bundle
+.claude/settings.local.json

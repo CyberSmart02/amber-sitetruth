@@ -10,9 +10,9 @@ import sys
 
 def _load_env() -> None:
     try:
-        from dotenv import load_dotenv
+        from dotenv import find_dotenv, load_dotenv
 
-        load_dotenv()
+        load_dotenv(find_dotenv(usecwd=True))  # the .env in the folder you run from
     except ImportError:
         pass
 
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.offline:
         # replay every recorded model answer (speech-to-text, label reading, decision extraction)
         os.environ["SITETRUTH_LLM_MODE"] = "replay"
-        os.environ["SITETRUTH_VISION"] = "llm"
+        os.environ.setdefault("SITETRUTH_VISION", "llm")  # replays recorded vision answers, else local OCR
         os.environ["SITETRUTH_TRANSCRIBER"] = "asr"
         os.environ["SITETRUTH_GRAPHITI"] = "0"
 
