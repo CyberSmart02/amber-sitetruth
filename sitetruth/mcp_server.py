@@ -24,6 +24,8 @@ INSTRUCTIONS = """SiteTruth checks the job site against the project's records an
 Use check_here with a site photo (equipment label + room tag in frame) before work happens at a spot.
 Use ingest_recording for site walks, calls and meetings (synthetic voices only), so decisions reach memory.
 Use what_was_decided to see the current decision for an item, or what was known at an earlier time.
+Use where_is for where an item was last seen against where it should be, and whats_planned for what belongs in a
+room (by name or from a photo of the room sign), what is there, and what is missing.
 Use record_updates to see the record changes drafted from decisions; approve_record_update / reject_record_update
 only after the responsible person has said so (pass their role, never a name).
 Every answer carries sources (order line, schedule row, drawing, photo, or moment in a recording), a confidence,
@@ -127,6 +129,32 @@ def what_was_decided(item: str, valid_at: str | None = None, knowledge_as_of: st
     Use valid_at and knowledge_as_of (ISO times) to ask what was decided, as known at an earlier moment.
     """
     return get_agent().what_was_decided(item, valid_at, knowledge_as_of)
+
+
+@server.tool(structured_output=True)
+@_clear_errors
+def where_is(item: str, valid_at: str | None = None, knowledge_as_of: str | None = None) -> dict[str, Any]:
+    """Where an equipment item is (its last photo: room, time, device) against where it should be.
+
+    status: in_place, wrong_place, at_delivery_point (staged where its order was delivered), not_seen,
+    room_unknown, no_plan, decision_conflict. Sources: the photo, the decision or schedule row, the order line.
+    """
+    return get_agent().where_is(item, valid_at, knowledge_as_of).model_dump(mode="json")
+
+
+@server.tool(structured_output=True)
+@_clear_errors
+def whats_planned(room: str | None = None, photo_path: str | None = None, valid_at: str | None = None,
+                  knowledge_as_of: str | None = None) -> dict[str, Any]:
+    """What belongs in a room, what has been seen there, what is missing and what should not be there.
+
+    room: room tag or spoken name ("level 4 plant room"), or photo_path: a photo of the room sign.
+    Labels photographed in the room that match no record are listed as not_in_records.
+    """
+    if not room and not photo_path:
+        raise ValueError("Give a room (tag or name) or a photo_path of the room sign.")
+    return get_agent().whats_planned(room, _resolve(photo_path) if photo_path else None, valid_at,
+                                     knowledge_as_of).model_dump(mode="json")
 
 
 @server.tool(structured_output=True)

@@ -56,6 +56,16 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--valid-at")
     d.add_argument("--knowledge-as-of")
 
+    w = sub.add_parser("where", help="where an item was last seen against where it should be")
+    w.add_argument("item")
+    w.add_argument("--valid-at")
+    w.add_argument("--knowledge-as-of")
+    r = sub.add_parser("room", help="what belongs in a room, what is there, what is missing")
+    r.add_argument("room", nargs="?", help="room tag or name (or use --photo)")
+    r.add_argument("--photo", help="photo of the room sign")
+    r.add_argument("--valid-at")
+    r.add_argument("--knowledge-as-of")
+
     u = sub.add_parser("updates", help="record updates drafted from site decisions (approval queue)")
     u.add_argument("--status", default="pending", help="pending (default), approved, rejected, withdrawn, all")
     u.add_argument("--item")
@@ -106,6 +116,12 @@ def main(argv: list[str] | None = None) -> int:
                                args.knowledge_as_of).model_dump(mode="json")
     elif args.cmd == "decided":
         out = agent.what_was_decided(args.item, args.valid_at, args.knowledge_as_of)
+    elif args.cmd == "where":
+        out = agent.where_is(args.item, args.valid_at, args.knowledge_as_of).model_dump(mode="json")
+    elif args.cmd == "room":
+        if not args.room and not args.photo:
+            raise ValueError("Give a room tag or name, or --photo of the room sign.")
+        out = agent.whats_planned(args.room, args.photo, args.valid_at, args.knowledge_as_of).model_dump(mode="json")
     elif args.cmd == "updates":
         ups = agent.record_updates(None if args.status == "all" else args.status, args.item)
         out = {"count": len(ups), "updates": [x.model_dump(mode="json") for x in ups]}

@@ -184,3 +184,58 @@ class CheckResult(BaseModel):
     valid_at: datetime
     knowledge_as_of: datetime
     usage: dict[str, Any] = Field(default_factory=dict)
+
+
+LocationStatus = Literal["in_place", "wrong_place", "at_delivery_point", "not_seen", "room_unknown", "no_plan",
+                         "decision_conflict"]
+
+
+class ItemLocation(BaseModel):
+    """Where an item is (last sighting) against where it should be (decision, else records)."""
+
+    item_tag: str
+    status: LocationStatus
+    last_seen_room: str | None = None
+    last_seen_at: datetime | None = None
+    planned_room: str | None = None
+    planned_from: Literal["decision", "equipment_schedule", "none"] = "none"
+    order_status: str | None = None
+    delivered_to: str | None = Field(default=None, description="Delivery point on the order line")
+    summary: str
+    sightings: list[SourceRef] = Field(default_factory=list, description="Photos of the item, newest first")
+    sources: list[SourceRef] = Field(default_factory=list)
+    confidence: float = Field(ge=0.0, le=1.0, description="Confidence in last_seen_room (0 when never seen)")
+    needs_human: bool
+    valid_at: datetime
+    knowledge_as_of: datetime
+
+
+RoomItemStatus = Literal["in_place", "not_seen", "seen_elsewhere", "should_not_be_here", "at_delivery_point",
+                         "not_in_records", "decision_conflict"]
+
+
+class RoomItem(BaseModel):
+    item_tag: str | None
+    item_tag_raw: str | None = None
+    status: RoomItemStatus
+    planned_room: str | None = None
+    planned_from: Literal["decision", "equipment_schedule", "none"] = "none"
+    last_seen_room: str | None = None
+    last_seen_at: datetime | None = None
+    message: str
+    sources: list[SourceRef] = Field(default_factory=list)
+
+
+class RoomView(BaseModel):
+    """What belongs in a room, what has been seen there, what is missing and what should not be there."""
+
+    room_tag: str
+    room_name: str
+    planned: list[str]
+    seen: list[str]
+    items: list[RoomItem]
+    summary: str
+    needs_human: bool
+    sources: list[SourceRef] = Field(default_factory=list)
+    valid_at: datetime
+    knowledge_as_of: datetime

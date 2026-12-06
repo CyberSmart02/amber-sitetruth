@@ -84,6 +84,10 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
     _show_check(r, "ch2_l3.jpg")
     saved["check_ch2_l3"] = r.model_dump(mode="json")
 
+    loc = st.where_is("CH-2")
+    print(f"\n  where is CH-2? [{loc.status}] {loc.summary}")
+    saved["where_ch2_0920"] = loc.model_dump(mode="json")
+
     _hr("Audit: what did we know on 2 Dec? (walk_03 was not uploaded until 3 Dec)")
     then = st.check_here(project / "photos" / "ch2_l3.jpg", p["observed_at"], p["device_id"],
                          valid_at="2026-12-02T09:00:00+05:30", knowledge_as_of="2026-12-02T18:00:00+05:30")
@@ -107,6 +111,14 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
     r2 = st.check_here(project / "photos" / "ch2_l4.jpg", p2["observed_at"], p2["device_id"])
     _show_check(r2, "ch2_l4.jpg")
     saved["check_ch2_l4"] = r2.model_dump(mode="json")
+
+    _hr("11:15 - the crew lead photographs the L4 plant room sign: what belongs here?")
+    clock["now"] = parse_time("2026-12-04T11:15:00+05:30")
+    view = st.whats_planned(photo_path=project / "photos" / "ch2_l4.jpg")
+    print(f"  {view.summary}")
+    for i in view.items:
+        print(f"  - [{i.status}] {i.message}")
+    saved["room_l4"] = view.model_dump(mode="json")
 
     _hr("What was decided about CH-2?")
     now = st.what_was_decided("CH-2")

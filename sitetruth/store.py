@@ -270,6 +270,14 @@ class DecisionStore:
             )
         return [Sighting.model_validate_json(r[0]) for r in rows]
 
+    @_locked
+    def sightings_in_room(self, room: str, known_at: datetime | None = None) -> list[Sighting]:
+        """Every sighting whose photo showed this room (any item, matched or not), oldest first."""
+        q, args = "SELECT sighting_json FROM sightings WHERE room_tag=?", [room]
+        if known_at is not None:
+            q, args = q + " AND known_at <= ?", args + [ts(known_at)]
+        return [Sighting.model_validate_json(r[0]) for r in self.db.execute(q + " ORDER BY observed_at", args)]
+
     # ---------- record updates (approval queue) ----------
     def _update(self, r: sqlite3.Row) -> RecordUpdate:
         u = RecordUpdate.model_validate_json(r["update_json"])

@@ -13,9 +13,11 @@ from .checker import check, fmt, site_tz
 from .decisions import extract_decisions
 from .llm import CacheMiss, CachedModel, build_model
 from .records import ProjectRecords
-from .schemas import Attribute, CheckResult, Flag, IngestReport, RecordUpdate, Sighting, SourceRef
+from .schemas import (Attribute, CheckResult, Flag, IngestReport, ItemLocation, RecordUpdate, RoomView, Sighting,
+                      SourceRef)
 from .store import DecisionStore, to_utc
 from .transcribe import ASRTranscriber, ScriptTranscriber
+from .locate import room_view, where_is
 from .updates import apply_updates, reconcile
 from .vision import LLMLabelReader, OCRLabelReader, build_sighting, load_photo, ocr_text, tesseract_available
 
@@ -177,6 +179,40 @@ class SiteTruth:
         # not queued yet (e.g. a database from before reconcile existed): reconcile now
         reconcile(self.records_at, self.store, now)
         return next((u for u in self.store.list_updates() if u.dedupe_key() == payload["update_key"]), None)
+
+    # ---------- where is it, and what is around it ----------
+    def where_is(self, item: str, valid_at: str | datetime | None = None,
+                 knowledge_as_of: str | datetime | None = None) -> ItemLocation:
+        tag = self.records.resolve_tag(item)
+        if tag is None:
+            raise ValueError(f"'{item}' is not a known equipment tag in this project. Not guessing a match.")
+        now = self.clock()
+        ka = parse_time(knowledge_as_of) or now
+        return where_is(self.records_at(ka), self.store, tag, parse_time(valid_at) or now, ka)
+
+    def whats_planned(self, room: str | None = None, photo_path: str | Path | None = None,
+                      valid_at: str | datetime | None = None,
+                      knowledge_as_of: str | datetime | None = None) -> RoomView:
+        """What belongs in a room and what is there. The room comes from its tag or spoken name, or from a
+        photo of the room sign (read without being stored as a sighting)."""
+        if photo_path is not None:
+            img, clean, _ = load_photo(Path(photo_path))
+            raw = self.reader.read(img, clean)
+            ref = SourceRef(kind="photo", ref=Path(photo_path).name)
+            sighting = build_sighting(raw, self.records, ref, self.clock(), "CAM-00", None)
+            if "PERSON_IN_FRAME" in sighting.issues:
+                raise ValueError("A person is in frame. Retake the photo of the room sign without people.")
+            tag = sighting.room_tag
+            if tag is None:
+                raise ValueError("No readable room tag in the photo. Retake it with the room sign in frame, "
+                                 "or pass the room name.")
+        else:
+            tag = self.records.resolve_room(room)
+            if tag is None:
+                raise ValueError(f"'{room}' is not a room in this project's room register. Not guessing a match.")
+        now = self.clock()
+        ka = parse_time(knowledge_as_of) or now
+        return room_view(self.records_at(ka), self.store, tag, parse_time(valid_at) or now, ka)
 
     # ---------- record updates (approval queue) ----------
     def record_updates(self, status: str | None = "pending", item: str | None = None) -> list[RecordUpdate]:
