@@ -1,0 +1,32 @@
+{
+  "key": "63599fa81eabbbb709a4efdda3044d4354378652713abcf61186e31e7d9d6b02",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:03:00.291431+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 175,
+    "latency_s": 20.273
+  },
+  "response": {
+    "people_visible": false,
+    "legible": true,
+    "equipment_label": {
+      "tag": "SWB-1",
+      "model": "SWB-3000-480",
+      "po": "PO-1044 LINE 1"
+    },
+    "room_sign": "ROOM L3-PR LEVEL 3 PLANT ROOM",
+    "all_text": [
+      "ROOM L3-PR",
+      "LEVEL 3 PLANT ROOM",
+      "SWB-1",
+      "MODEL: SWB-3000-480",
+      "PO-1044 LINE 1"
+    ],
+    "confidence": 1.0
+  }
+}

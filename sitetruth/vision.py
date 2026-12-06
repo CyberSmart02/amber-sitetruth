@@ -36,7 +36,8 @@ hyphens. Never correct, complete or guess characters you cannot read; use null i
 Return JSON only:
 {"people_visible": bool,           // true if any person or part of a person is in frame
  "legible": bool,                  // false if the equipment label cannot be read
- "equipment_label": {"tag": str|null, "model": str|null, "po": str|null},
+ "equipment_label": {"tag": str|null, "model": str|null,
+                     "po": str|null},   // the order reference exactly as printed, e.g. "PO-1042 LINE 2"
  "room_sign": str|null,            // full text of any room tag or room sign, e.g. "ROOM L3-PR LEVEL 3 PLANT ROOM"
  "all_text": [str],                // every line of text you can read
  "confidence": float}              // 0-1, how sure you are of the tag and room text"""
@@ -149,14 +150,25 @@ class LLMLabelReader:
             if not tesseract_available():
                 raise
             return OCRLabelReader().read(img, image_bytes)  # no recorded vision answer: read with local OCR
+        except Exception as exc:  # vision model unreachable or refused: the site still gets a local OCR read
+            if not tesseract_available():
+                raise
+            fallback = OCRLabelReader().read(img, image_bytes)
+            fallback.usage["vision_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+            return fallback
         label = raw.get("equipment_label") or {}
         all_text = raw.get("all_text") or []
         if isinstance(all_text, list):
             all_text = "\n".join(str(x) for x in all_text)
         tag = label.get("tag")
+        po = label.get("po")
+        # models often shorten the order reference ("1042"); keep the full printed line if they also copied it
+        full = next((m.group(1) for ln in str(all_text).splitlines() if (m := _PO_RE.search(ln))), None)
+        if full and (not po or compact(str(po)) in compact(full)):
+            po = full
         return RawRead(
             legible=bool(raw.get("legible")) and bool(tag),
-            tag=tag, model=label.get("model"), po=label.get("po"), room_text=raw.get("room_sign"),
+            tag=tag, model=label.get("model"), po=po, room_text=raw.get("room_sign"),
             all_text=str(all_text), people_visible=raw.get("people_visible"),
             confidence=max(0.0, min(1.0, float(raw.get("confidence", 0.0) or 0.0))),
             reader=self.name, usage=usage,

@@ -1,0 +1,32 @@
+{
+  "key": "178342acc8b52661f14e76ec527768cb2319e2632a658bb0afb165146489f520",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:02:38.988134+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 159,
+    "latency_s": 20.687
+  },
+  "response": {
+    "people_visible": false,
+    "legible": true,
+    "equipment_label": {
+      "tag": "EF-4",
+      "model": "EF-45",
+      "po": "PO-1043 LINE 2"
+    },
+    "room_sign": "ROOM L4-PR LEVEL 4 PLANT ROOM",
+    "all_text": [
+      "ROOM L4-PR",
+      "LEVEL 4 PLANT ROOM",
+      "EF-4",
+      "MODEL: EF-45",
+      "PO-1043 LINE 2"
+    ],
+    "confidence": 1.0
+  }
+}

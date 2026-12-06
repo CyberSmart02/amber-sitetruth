@@ -1,0 +1,31 @@
+{
+  "key": "5358da5e80f93f2e6139f59e239a8fe5b28ec30b01dc006280b06c4fb21bdf28",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:03:42.694030+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 138,
+    "latency_s": 20.129
+  },
+  "response": {
+    "people_visible": false,
+    "legible": true,
+    "equipment_label": {
+      "tag": "CT-9",
+      "model": "CT-900",
+      "po": null
+    },
+    "room_sign": "ROOM L3-PR LEVEL 3 PLANT ROOM",
+    "all_text": [
+      "ROOM L3-PR",
+      "LEVEL 3 PLANT ROOM",
+      "CT-9",
+      "MODEL: CT-900"
+    ],
+    "confidence": 1.0
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "key": "53d2a02709ea0eabeba9f801e174753e8cb96f381f6a479aa563dd1767fa2772",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:02:17.387631+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 163,
+    "latency_s": 19.863
+  },
+  "response": {
+    "people_visible": false,
+    "legible": true,
+    "equipment_label": {
+      "tag": "AHU-3",
+      "model": "AHU-9K",
+      "po": "PO-1043 LINE 1"
+    },
+    "room_sign": "ROOM L4-PR LEVEL 4 PLANT ROOM",
+    "all_text": [
+      "ROOM L4-PR",
+      "LEVEL 4 PLANT ROOM",
+      "AHU-3",
+      "MODEL: AHU-9K",
+      "PO-1043 LINE 1"
+    ],
+    "confidence": 1.0
+  }
+}

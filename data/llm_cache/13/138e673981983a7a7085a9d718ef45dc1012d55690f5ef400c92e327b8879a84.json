@@ -1,0 +1,28 @@
+{
+  "key": "138e673981983a7a7085a9d718ef45dc1012d55690f5ef400c92e327b8879a84",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:04:24.318954+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 92,
+    "latency_s": 19.804
+  },
+  "response": {
+    "people_visible": false,
+    "legible": false,
+    "equipment_label": {
+      "tag": "CH-1",
+      "model": null,
+      "po": null
+    },
+    "room_sign": null,
+    "all_text": [
+      "CH-1"
+    ],
+    "confidence": 0.3
+  }
+}

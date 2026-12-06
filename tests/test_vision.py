@@ -87,3 +87,29 @@ def test_ocr_reader_blurry_is_unreadable(records):
     img, clean, _ = load_photo(PHOTOS / "ch1_blurry.jpg")
     s = sight(records, OCRLabelReader().read(img, clean))
     assert "UNREADABLE" in s.issues
+
+
+def test_vision_reader_keeps_the_full_printed_order_reference():
+    from sitetruth.vision import LLMLabelReader
+
+    class Shortens:
+        def complete_json(self, system, user, images=None, model=None):
+            return {"people_visible": False, "legible": True,
+                    "equipment_label": {"tag": "CH-2", "model": "CHL-500W", "po": "1042"},
+                    "room_sign": "ROOM L3-PR", "all_text": ["CH-2", "PO-1042 LINE 2"], "confidence": 1.0}, {}
+
+    raw = LLMLabelReader(Shortens(), "m").read(Image.new("RGB", (8, 8)), b"")
+    assert raw.po == "PO-1042 LINE 2" and raw.tag == "CH-2"
+
+
+@pytest.mark.skipif(not tesseract_available(), reason="tesseract not installed")
+def test_vision_reader_falls_back_to_ocr_when_the_model_is_unreachable():
+    from sitetruth.vision import LLMLabelReader
+
+    class Down:
+        def complete_json(self, *a, **k):
+            raise ConnectionError("gateway down")
+
+    img, data, _ = load_photo(SAMPLE / "photos" / "ch2_l3.jpg")
+    raw = LLMLabelReader(Down(), "m").read(img, data)
+    assert raw.reader == "ocr-tesseract" and raw.tag == "CH-2" and "gateway down" in raw.usage["vision_error"]

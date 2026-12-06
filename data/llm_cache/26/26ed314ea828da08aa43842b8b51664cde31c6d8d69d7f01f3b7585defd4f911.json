@@ -1,0 +1,32 @@
+{
+  "key": "26ed314ea828da08aa43842b8b51664cde31c6d8d69d7f01f3b7585defd4f911",
+  "purpose": "complete_json",
+  "requested_model": "groq/qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:01:56.630932+00:00",
+  "usage": {
+    "model": "qwen/qwen3.8-27b",
+    "requested_model": "groq/qwen/qwen3.8-27b",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 2046,
+    "output_tokens": 165,
+    "latency_s": 20.276
+  },
+  "response": {
+    "people_visible": false,
+    "legible": true,
+    "equipment_label": {
+      "tag": "CH-02",
+      "model": "CHL500W",
+      "po": "PO-1042 LINE 2"
+    },
+    "room_sign": "ROOM L4-PR LEVEL 4 PLANT ROOM",
+    "all_text": [
+      "ROOM L4-PR",
+      "LEVEL 4 PLANT ROOM",
+      "CH-02",
+      "MODEL: CHL500W",
+      "PO-1042 LINE 2"
+    ],
+    "confidence": 1.0
+  }
+}
