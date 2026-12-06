@@ -16,8 +16,14 @@ Before work happens at a spot, it checks that the three agree. If they don't, it
 order line, the drawing and the exact moment in the recording, and drafts the record updates for a person
 to approve. It can also answer **"what did we know on date X?"**, because its memory is bitemporal.
 
-It covers three of the track's directions in one flow: *Is this the right thing, in the right place?*
-*What was decided?* *What should happen next?*
+It covers all four of the track's directions in one flow:
+
+| Direction | SiteTruth |
+|---|---|
+| *Is this the right thing, in the right place?* | `check_here`: photo vs. order line, schedule, drawings and decisions → OK / HOLD / UNMATCHED |
+| *What was decided?* | `ingest_recording`, `what_was_decided`: grounded decisions cited to the sentence, "what did we know on date X" |
+| *Where is it, and what is around it?* | `where_is`: last seen where, should be where, staged at its delivery point. `whats_planned`: photograph a room sign → what belongs here, what is in place, missing, or should not be here |
+| *What should happen next?* | holds, retake requests, record updates drafted the day a decision arrives and applied when a person approves |
 
 ## The demo story
 
@@ -29,6 +35,7 @@ It covers three of the track's directions in one flow: *Is this the right thing,
 | 3 Dec | The recording arrives. SiteTruth stores the decision and **drafts the record updates the same day**: schedule row 3, drawings M-301 and M-401, queued for approval. |
 | 4 Dec 09:20 | A crew is about to bolt CH-2 into the L3 plant room. They take one photo. |
 | 4 Dec 09:40 | The project engineer approves the drafted updates. The crew moves CH-2; the next photo is OK. |
+| 4 Dec 11:15 | The crew lead photographs the L4 plant room sign: 3 items belong here, CH-2 in place, AHU-3 and EF-4 not seen yet (both delivered to the loading dock). |
 
 SiteTruth answers **HOLD** (live run): *"CH-2 is in L3-PR, but it should go to L4-PR: decided on site
 (speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:11.3-00:20.3)."* The span is the exact two
@@ -57,8 +64,9 @@ cp .env.example .env                 # pick a model endpoint (see below)
 | Same, no key, no network | `python -m sitetruth --offline demo` / `--offline eval` |
 | MCP server for Amber | `python -m sitetruth serve` (stdio) or `serve --http` |
 | Graphiti memory | `docker compose up -d neo4j` + `OPENAI_API_KEY`, then any of the above |
+| Where is it / what belongs here | `python -m sitetruth where CH-2` / `room "level 4 plant room"` or `room --photo photos/ch2_l4.jpg` |
 | Approval queue | `python -m sitetruth updates` / `approve <id> --by "project engineer"` / `reject <id> --by ...` |
-| Tests | `pytest` (106 tests, no key, no network) |
+| Tests | `pytest` (117 tests, no key, no network) |
 
 Single checks from the command line:
 
@@ -106,6 +114,8 @@ SiteTruth runs as an MCP server. Example client config (Claude Desktop or any MC
 | `ingest_recording` | audio path, started_at, known_at, device_id | `IngestReport`: decisions stored (with timestamps and quotes), flags for anything not grounded |
 | `what_was_decided` | equipment tag, optional `valid_at` / `knowledge_as_of` | current decisions, the records' view, the full timeline |
 | `ask_site_memory` | question, optional `valid_at` | Graphiti facts with `valid_at` / `invalid_at` and the recordings they came from |
+| `where_is` | equipment tag, optional `valid_at` / `knowledge_as_of` | `ItemLocation`: last seen (room, time, photo) vs. planned room, status `in_place` / `wrong_place` / `at_delivery_point` / `not_seen` / `room_unknown` / `no_plan` / `decision_conflict`, order line and delivery point |
+| `whats_planned` | room tag or name, or photo of the room sign | `RoomView`: items that belong here and their status (in place, not seen, seen elsewhere), items that should not be here, labels that match no record |
 | `record_updates` | optional status, item | `RecordUpdate`s drafted from decisions: record row, old and new value, the decision (recording, span, quote) behind it, status |
 | `approve_record_update` / `reject_record_update` | update id, the approver's **role**, note | the decided `RecordUpdate`; refused if it is no longer pending or its decision was superseded |
 | `read_photo` | photo path | `Sighting` (tag, model, room, OCR confirmation, issues) |
@@ -144,11 +154,11 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
 | Requirement | How |
 |---|---|
 | Structured output | Pydantic models in `sitetruth/schemas.py`, the same models across all tools |
-| Callable by another agent | MCP server (`sitetruth serve`), 9 tools, structured output |
+| Callable by another agent | MCP server (`sitetruth serve`), 11 tools, structured output |
 | Sources for every answer | See above |
 | Confidence and hand-off | `confidence` on every result; `needs_human` when the verdict isn't OK or confidence is under 0.7 (`SITETRUTH_CONFIDENCE_THRESHOLD`) |
 | Never make things up | The model's decisions must quote the transcript word for word (within one or a few consecutive sentences), mention the item and value in those sentences, and not be negated. Item and room must exist in the records. The speaker role must have been introduced before the quote. Photo reads are cross-checked against independent OCR. |
-| Easy to run | `pip install -e ".[all,local]"`, one command per run mode, offline replay with no key, 106 tests |
+| Easy to run | `pip install -e ".[all,local]"`, one command per run mode, offline replay with no key, 117 tests |
 | Models, cost, time | See below |
 
 ## How it works
@@ -205,6 +215,12 @@ item and value said in the quoted sentences.
   `OPENAI_API_KEY` (or `SITETRUTH_GRAPHITI=1`); our OmniRoute run did not use it. Its answers are recall, not
   verified findings: checks never read from it.
 
+**Where is it.** Every checked photo leaves a sighting (item, room, time, device ID, never a person). `where_is`
+compares the latest one with where the item should be; an item last seen at its order's delivery point is
+*staged*, not misplaced. `whats_planned` turns a photo of a room sign into the room's list: what belongs here,
+what is in place, what is missing (with its order status and delivery point), what should not be here, and any
+label that matches no record. Both answer "as of" any earlier time, like the checks.
+
 **Sightings never overwrite decisions.** A photo of CH-2 in the wrong room is evidence to check, not a new
 plan. Photos are stored apart from decisions in both memories, so a mistake on site can never "teach" the
 memory that the mistake is the plan.
@@ -253,9 +269,9 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 
 ```
 sitetruth/   schemas, records, text normalisation, store (bitemporal), decisions (grounding), vision,
-             checker, updates (reconcile, approval queue), pipeline, memory (Graphiti), mcp_server, cli,
+             checker, updates (reconcile, approval queue), locate (where is it, what belongs here), pipeline, memory (Graphiti), mcp_server, cli,
              demo, evaluate
 data/sample_project/  CSV records, recordings (+ scripts), photos (+ manifest), labels, cases.yaml
 scripts/     make_recordings.py, make_photos.py
-tests/       106 tests (store, grounding, sentence segments, vision, record updates, planted cases, MCP tools)
+tests/       117 tests (store, grounding, sentence segments, vision, record updates, locations, planted cases, MCP)
 ```
