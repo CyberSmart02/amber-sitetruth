@@ -11,7 +11,7 @@ from typing import Callable
 
 from .checker import check, fmt, site_tz
 from .decisions import extract_decisions
-from .llm import CachedModel, build_model
+from .llm import CacheMiss, CachedModel, build_model
 from .records import ProjectRecords
 from .schemas import Attribute, CheckResult, Flag, IngestReport, Sighting, SourceRef
 from .store import DecisionStore, to_utc
@@ -54,15 +54,23 @@ class SiteTruth:
         self.model = model if model is not None else build_model()
         self.memory = memory
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        have_key = bool(os.getenv("OPENAI_API_KEY"))
         vision = os.getenv("SITETRUTH_VISION", vision)
         transcriber = os.getenv("SITETRUTH_TRANSCRIBER", transcriber)
+        replay = getattr(self.model, "mode", "") == "replay"
+        can_call = bool(getattr(self.model, "can_call", False))
         if vision == "auto":
-            vision = "llm" if have_key or not tesseract_available() else "ocr"
+            # no model endpoint and not replaying: read labels with local OCR only
+            vision = "llm" if can_call or replay or not tesseract_available() else "ocr"
         if transcriber == "auto":
-            transcriber = "asr" if have_key else "script"
+            transcriber = "asr" if hasattr(self.model, "transcribe") else "script"
         self.reader = LLMLabelReader(self.model) if vision == "llm" else OCRLabelReader()
         self.transcriber = ASRTranscriber(self.model) if transcriber == "asr" else ScriptTranscriber()
+
+    def vocabulary_hint(self) -> str:
+        """Project terms given to speech-to-text so tags like 'CH-2' are spelled the project's way."""
+        tags = ", ".join(sorted(self.records.known_tags()))
+        rooms = ", ".join(f"{r.name} ({r.tag})" for r in self.records.rooms.values())
+        return f"Construction site conversation. Equipment tags: {tags}. Rooms: {rooms}."
 
     # ---------- recordings ----------
     def ingest_recording(
@@ -84,7 +92,12 @@ class SiteTruth:
             rep.decisions_stored = []
             return rep
 
-        segments, asr_usage = self.transcriber.transcribe(audio_path)
+        try:
+            segments, asr_usage = self.transcriber.transcribe(audio_path, hint=self.vocabulary_hint())
+        except CacheMiss:
+            # no speech-to-text available and nothing recorded: fall back to the script's ground truth
+            segments, asr_usage = ScriptTranscriber().transcribe(audio_path)
+            asr_usage = {**asr_usage, "note": "speech-to-text unavailable; used the recording's script"}
         decisions, flags, llm_usage = extract_decisions(self.model, self.records, segments, audio_path.name, started)
         for d in decisions:
             self.store.assert_decision(d, known)

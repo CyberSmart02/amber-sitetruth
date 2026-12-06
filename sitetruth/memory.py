@@ -158,6 +158,14 @@ def memory_from_env(project: str = "project-alpha"):
         import graphiti_core  # noqa: F401
     except ImportError:
         return None
+    from .llm import llm_base_url
+
+    if os.getenv("SITETRUTH_GRAPHITI") != "1" and (not os.getenv("OPENAI_API_KEY") or llm_base_url()):
+        # Graphiti makes several model calls per episode (OpenAI by default); on free tiers that would
+        # use up the daily quota, so it only turns on by itself with a direct OpenAI key.
+        print("[sitetruth] Graphiti memory off: it needs OPENAI_API_KEY (or set SITETRUTH_GRAPHITI=1).",
+              file=sys.stderr)
+        return None
     try:
         return GraphitiMemory(uri, os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password123"),
                               project)

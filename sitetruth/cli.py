@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--project", default=os.getenv("SITETRUTH_PROJECT", "data/sample_project"))
     ap.add_argument("--db", default=os.getenv("SITETRUTH_DB", "runs/sitetruth.db"))
     ap.add_argument("--offline", action="store_true",
-                    help="no API calls: script transcripts, OCR photo reader, recorded model responses only")
+                    help="no network, no key: replay the model answers recorded in data/llm_cache/")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("serve", help="run the MCP server (stdio by default)")
@@ -64,9 +64,10 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
     if args.offline:
+        # replay every recorded model answer (speech-to-text, label reading, decision extraction)
         os.environ["SITETRUTH_LLM_MODE"] = "replay"
-        os.environ["SITETRUTH_VISION"] = "ocr"
-        os.environ["SITETRUTH_TRANSCRIBER"] = "script"
+        os.environ["SITETRUTH_VISION"] = "llm"
+        os.environ["SITETRUTH_TRANSCRIBER"] = "asr"
         os.environ["SITETRUTH_GRAPHITI"] = "0"
 
     if args.cmd == "serve":

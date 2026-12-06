@@ -7,7 +7,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY sitetruth ./sitetruth
-RUN pip install --no-cache-dir ".[all]"
+RUN pip install --no-cache-dir ".[all,local]"
 COPY . .
 
 ENTRYPOINT ["sitetruth"]

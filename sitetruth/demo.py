@@ -94,7 +94,11 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
 
     if st.memory is not None:
         _hr("Graphiti memory: why was CH-2 moved?")
-        facts = st.memory.ask("Why was chiller CH-2 moved to level four?")
+        try:
+            facts = st.memory.ask("Why was chiller CH-2 moved to level four?")
+        except Exception as exc:
+            print(f"  (memory query failed: {exc})")
+            facts = []
         for f in facts[:5]:
             print(f"  - {f['fact']}  [valid {f['valid_at']} -> {f['invalid_at']}]  from {f['sources']}")
         saved["memory_why_moved"] = facts

@@ -37,21 +37,23 @@ records, because the decision had not reached the system yet.
 
 ```bash
 git clone <this repo> && cd amber-sitetruth
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[all]"
-# OCR cross-check (recommended): install Tesseract
-#   macOS: brew install tesseract   Ubuntu: sudo apt install tesseract-ocr   Windows: UB-Mannheim installer
-cp .env.example .env                                   # add OPENAI_API_KEY
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[all,local]"        # local = faster-whisper speech-to-text
+# Tesseract OCR:  Ubuntu: sudo apt install tesseract-ocr   macOS: brew install tesseract
+cp .env.example .env                 # pick a model endpoint (see below)
 ```
 
-| Run | Command | Needs |
-|---|---|---|
-| The chiller story | `python -m sitetruth demo` | OpenAI key |
-| Evaluation on 13 planted cases | `python -m sitetruth eval` → `runs/eval/results.md` | OpenAI key |
-| Same, **no API key** | `python -m sitetruth --offline demo` | Tesseract + recorded responses in `data/llm_cache/` |
-| MCP server for Amber | `python -m sitetruth serve` (stdio) or `serve --http` | OpenAI key |
-| With Graphiti memory | `docker compose up -d neo4j`, then any of the above | Docker |
-| Tests | `pytest` (76 tests, no key, no network) | Tesseract for the photo tests |
+**No key at all:** `python -m sitetruth --offline demo` replays the model answers recorded in
+`data/llm_cache/` from our live run: speech-to-text, label reading and decision extraction. No network.
+
+| Run | Command |
+|---|---|
+| The chiller story | `python -m sitetruth demo` |
+| Evaluation on 13 planted cases | `python -m sitetruth eval` → `runs/eval/results.md` |
+| Same, no key, no network | `python -m sitetruth --offline demo` / `--offline eval` |
+| MCP server for Amber | `python -m sitetruth serve` (stdio) or `serve --http` |
+| Graphiti memory | `docker compose up -d neo4j` + `OPENAI_API_KEY`, then any of the above |
+| Tests | `pytest` (85 tests, no key, no network) |
 
 Single checks from the command line:
 
@@ -59,15 +61,22 @@ Single checks from the command line:
 python -m sitetruth ingest data/sample_project/recordings/walk_03_l4.mp3 --started-at 2026-11-28T14:30:00+05:30
 python -m sitetruth check data/sample_project/photos/ch2_l3.jpg --observed-at 2026-12-04T09:20:00+05:30
 python -m sitetruth decided CH-2 --knowledge-as-of 2026-12-02T18:00:00+05:30
-python -m sitetruth ask "Why was chiller CH-2 moved?"        # Graphiti memory
 ```
 
-### Offline mode, explained
+### Model endpoints
 
-`--offline` makes no network calls. Recordings are read from their timestamped scripts, photos are read
-with Tesseract OCR, and the decision-extraction step **replays model responses recorded from a live run**
-(`data/llm_cache/`, written automatically in live mode). Replayed answers are the model's own outputs for
-exactly the same inputs; nothing is hand-written. New recordings need live mode.
+SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is a setting in `.env`:
+
+| Endpoint | Setting | Notes |
+|---|---|---|
+| Google Gemini (free tier) | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | What we used. Calls are spaced out for free-tier limits. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/v1` | Pin one vision-capable model; the model that actually answered is logged per call. |
+| Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
+| OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
+
+Speech-to-text runs **locally** with faster-whisper (`SITETRUTH_WHISPER_MODEL`, default `base.en`), primed
+with the project's equipment tags and room names so "C. H. two" comes out as "CH-2". Rate-limit and server
+errors are retried with backoff; endpoints without JSON mode fall back to parsing the reply.
 
 ## Use it from Amber (MCP)
 
@@ -80,7 +89,7 @@ SiteTruth runs as an MCP server. Example client config (Claude Desktop or any MC
       "command": "/abs/path/amber-sitetruth/.venv/bin/sitetruth",
       "args": ["--project", "/abs/path/amber-sitetruth/data/sample_project",
                "--db", "/abs/path/amber-sitetruth/runs/sitetruth.db", "serve"],
-      "env": {"OPENAI_API_KEY": "sk-..."}
+      "env": {"SITETRUTH_LLM_BASE_URL": "...", "SITETRUTH_LLM_API_KEY": "..."}
     }
   }
 }
@@ -131,13 +140,13 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
 | Sources for every answer | See above |
 | Confidence and hand-off | `confidence` on every result; `needs_human` when the verdict isn't OK or confidence is under 0.7 (`SITETRUTH_CONFIDENCE_THRESHOLD`) |
 | Never make things up | The model's decisions must quote the transcript word for word, mention the item and value, and not be negated. Item and room must exist in the records. Photo reads are cross-checked against independent OCR. |
-| Easy to run | `pip install -e ".[all]"`, one command per run mode, offline mode, 76 tests |
+| Easy to run | `pip install -e ".[all,local]"`, one command per run mode, offline replay with no key, 85 tests |
 | Models, cost, time | See below |
 
 ## How it works
 
 ```
- recording ──► transcribe (Whisper, timestamps) ──► extract decisions (LLM) ──► GROUNDING ──► bitemporal store
+ recording ──► transcribe (local Whisper)        ──► extract decisions (LLM) ──► GROUNDING ──► bitemporal store
                                                                                   │  quote must be in transcript
                                                                                   │  item + value must be said
                                                                                   │  not negated ("will NOT go in L3")
@@ -171,24 +180,23 @@ spoken room aliases) links all three without asking a model to guess.
 
 ## Models, cost and response time
 
-| Step | Model | Notes |
+| Step | Model | Where it runs |
 |---|---|---|
-| Transcription | `whisper-1` (OpenAI) | segment timestamps |
-| Decision extraction | `gpt-4.1-mini` | JSON output, temperature 0 |
-| Photo reading | `gpt-4.1-mini` (vision) | cross-checked with Tesseract OCR (local, free) |
-| Memory | Graphiti + Neo4j (self-hosted) | Graphiti uses the same OpenAI key for its own extraction |
+| Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
+| Decision extraction | <!-- FILL: model that answered, from runs/eval/results.md --> | model endpoint |
+| Photo reading | <!-- FILL --> (vision), cross-checked with Tesseract OCR | endpoint + local OCR |
+| Memory (optional) | Graphiti + Neo4j | self-hosted |
 
-`gpt-4.1-mini` list price: $0.40 per million input tokens, $1.60 per million output tokens.
 Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval/results.md`):
 
 <!-- FILL IN after the live eval run -->
 | Measure | Value |
 |---|---|
-| Photo check (one photo) | _median s_ / about _$_ |
-| Ingest one ~25 s recording | _s_ / about _$_ |
-| Full eval (3 recordings + 13 checks) | _tokens in / out_, about _$_ |
+| Photo check (one photo) | _median s_ / _$_ |
+| Ingest one ~25 s recording | _s_ / _$_ |
+| Full eval (3 recordings + 13 checks) | _tokens in / out_, _$_ |
 
-Every model can be swapped with `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL` and `SITETRUTH_ASR_MODEL`.
+Every model is a setting: `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL`, `SITETRUTH_WHISPER_MODEL`.
 
 ## Data
 
@@ -208,5 +216,5 @@ sitetruth/   schemas, records, text normalisation, store (bitemporal), decisions
              checker, pipeline, memory (Graphiti), mcp_server, cli, demo, evaluate
 data/sample_project/  CSV records, recordings (+ scripts), photos (+ manifest), labels, cases.yaml
 scripts/     make_recordings.py, make_photos.py
-tests/       76 tests (store, grounding, vision, end-to-end planted cases, MCP tools)
+tests/       85 tests (store, grounding, vision, end-to-end planted cases, MCP tools)
 ```

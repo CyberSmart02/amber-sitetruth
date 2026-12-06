@@ -139,9 +139,18 @@ class LLMLabelReader:
     def read(self, img: Image.Image, image_bytes: bytes) -> RawRead:
         from .llm import vision_model
 
-        raw, usage = self.model.complete_json(
-            VISION_SYSTEM, "Read this site photo.", images=[image_bytes], model=self.model_name or vision_model()
-        )
+        from .llm import CacheMiss
+
+        try:
+            raw, usage = self.model.complete_json(
+                VISION_SYSTEM, "Read this site photo.", images=[image_bytes], model=self.model_name or vision_model()
+            )
+        except CacheMiss:
+            if not tesseract_available():
+                raise
+            fallback = OCRLabelReader().read(img, image_bytes)
+            fallback.reader = "ocr-tesseract (no recorded vision answer)"
+            return fallback
         label = raw.get("equipment_label") or {}
         all_text = raw.get("all_text") or []
         if isinstance(all_text, list):

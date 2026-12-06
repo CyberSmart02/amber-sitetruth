@@ -103,6 +103,18 @@ def test_memory_from_env_survives_connection_failure(monkeypatch, fake_graphiti,
         raise ConnectionError("neo4j down")
 
     monkeypatch.setenv("NEO4J_URI", "bolt://nowhere:7687")
+    monkeypatch.setenv("SITETRUTH_GRAPHITI", "1")
     monkeypatch.setattr(mem, "GraphitiMemory", boom)
     assert mem.memory_from_env() is None
     assert "Graphiti memory disabled" in capsys.readouterr().err
+
+
+def test_memory_stays_off_on_free_tier_gateways(monkeypatch, fake_graphiti, capsys):
+    import sitetruth.memory as mem
+
+    monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+    monkeypatch.delenv("SITETRUTH_GRAPHITI", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("SITETRUTH_LLM_BASE_URL", "http://localhost:20128/v1")
+    assert mem.memory_from_env() is None
+    assert "Graphiti memory off" in capsys.readouterr().err
