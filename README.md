@@ -46,10 +46,28 @@ been following the records, because the decision had not reached the system yet.
 
 ## Quick start
 
+### With Docker (recommended: nothing else to install)
+
+```bash
+git clone <this repo> && cd amber-sitetruth
+docker compose run --rm sitetruth                  # offline demo: no key, no network
+cp .env.example .env                               # then put a free Groq key (console.groq.com) in .env
+docker compose run --rm sitetruth demo             # the chiller story, live
+docker compose run --rm sitetruth eval             # 13 planted cases -> ./runs/eval/results.md
+docker compose run --rm sitetruth --offline eval   # the same, replayed, no key
+docker compose up mcp                              # MCP server for Amber at http://localhost:8000/mcp
+```
+
+The image holds Tesseract, the faster-whisper speech model, the sample project and every recorded model
+answer. Your `.env` is read at run time and never copied into the image. Any command below works the same
+way: `docker compose run --rm sitetruth where CH-2`.
+
+### Without Docker
+
 ```bash
 git clone <this repo> && cd amber-sitetruth
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[all,local]"        # local = faster-whisper speech-to-text
+pip install -e ".[llm,ocr,local,dev]"   # local = faster-whisper speech-to-text
 # Tesseract OCR:  Ubuntu: sudo apt install tesseract-ocr   macOS: brew install tesseract
 cp .env.example .env                 # add a free Groq key (console.groq.com), or pick another endpoint below
 ```
@@ -63,7 +81,7 @@ cp .env.example .env                 # add a free Groq key (console.groq.com), o
 | Evaluation on 13 planted cases | `python -m sitetruth eval` → `runs/eval/results.md` |
 | Same, no key, no network | `python -m sitetruth --offline demo` / `--offline eval` |
 | MCP server for Amber | `python -m sitetruth serve` (stdio) or `serve --http` |
-| Graphiti memory | `docker compose up -d neo4j` + `OPENAI_API_KEY`, then any of the above |
+| Graphiti memory (optional) | `pip install -e ".[graphiti]"`, `docker compose --profile graphiti up -d neo4j` + `OPENAI_API_KEY`, then any of the above |
 | Where is it / what belongs here | `python -m sitetruth where CH-2` / `room "level 4 plant room"` or `room --photo photos/ch2_l4.jpg` |
 | Approval queue | `python -m sitetruth updates` / `approve <id> --by "project engineer"` / `reject <id> --by ...` |
 | Tests | `pytest` (119 tests, no key, no network) |
@@ -83,7 +101,6 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 | Endpoint | Setting | Notes |
 |---|---|---|
 | Groq (default) | `SITETRUTH_LLM_BASE_URL=https://api.groq.com/openai/v1` | What we used: `SITETRUTH_TEXT_MODEL=openai/gpt-oss-120b` for decision extraction and `SITETRUTH_VISION_MODEL=qwen/qwen3.8-27b` for photos, cross-checked by local OCR. One free key covers both. The model that actually answered is logged with every call. |
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | The same Groq models with OmniRoute's prefix (`groq/openai/gpt-oss-120b`, `groq/qwen/qwen3.8-27b`); we measured with it first and got the same results. Pin models: routes like `auto/best-chat` pick a different model per call. |
 | Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
@@ -262,8 +279,8 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 - The flite voices are robotic; real site audio with noise will need a stronger speech model.
 - Speakers are identified only when they introduce themselves; a turn without an introduction is "speaker not
   identified". Reliable attribution needs speaker diarization.
-- Model choice matters: through OmniRoute's `auto/best-chat` route a small model (`allam-2-7b`) answered and missed
-  the P-7 decision (grounding flagged it rather than storing a wrong one); pinned `gpt-oss-120b` got 6/6.
+- Model choice matters: an early run on a small model (`allam-2-7b`) missed the P-7 decision (grounding flagged
+  it rather than storing a wrong one); `gpt-oss-120b` got 6/6. Pin model names rather than auto-routing.
 - Why hybrid: on our clean sample photos OCR alone also scores 13/13, so the sample does not show the vision
   model reading better. We use it because real phone photos (angles, glare, dirt) are where OCR fails, and
   because it adds the people-in-frame check. OCR stays as the cross-check: the model once shortened

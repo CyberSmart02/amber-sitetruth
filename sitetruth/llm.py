@@ -4,7 +4,7 @@ Providers (all through the OpenAI Python SDK, set in .env):
   OpenAI          OPENAI_API_KEY=...                                  (no base URL)
   Gemini          SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
                   SITETRUTH_LLM_API_KEY=<AI Studio key>
-  OmniRoute       SITETRUTH_LLM_BASE_URL=http://localhost:20128/v1    (pin a vision-capable model)
+  Groq (default)  SITETRUTH_LLM_BASE_URL=https://api.groq.com/openai/v1   SITETRUTH_LLM_API_KEY=<Groq key>
   Ollama (local)  SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1   SITETRUTH_LLM_API_KEY=ollama
 
 Speech-to-text: OpenAI's API when talking to OpenAI directly, otherwise faster-whisper running

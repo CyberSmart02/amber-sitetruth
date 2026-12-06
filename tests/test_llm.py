@@ -130,7 +130,7 @@ def test_backend_selection(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(LocalWhisper, "available", staticmethod(lambda: True))
     assert not llm.llm_configured() and llm.asr_backend() == "local"
-    monkeypatch.setenv("SITETRUTH_LLM_BASE_URL", "http://localhost:20128/v1")
+    monkeypatch.setenv("SITETRUTH_LLM_BASE_URL", "http://localhost:11434/v1")
     assert llm.llm_configured() and llm.asr_backend() == "local"  # gateways: speech-to-text stays local
     monkeypatch.delenv("SITETRUTH_LLM_BASE_URL")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")

@@ -1,7 +1,7 @@
 """MCP server: lets Amber (or any MCP client) call SiteTruth's tools directly.
 
 Run:   sitetruth serve                  (stdio)
-       sitetruth serve --http           (streamable HTTP on port 8000)
+       sitetruth serve --http           (streamable HTTP on port 8000; SITETRUTH_HOST / SITETRUTH_PORT)
 
 Environment: SITETRUTH_PROJECT (default data/sample_project), SITETRUTH_DB (default runs/sitetruth.db),
 plus the model settings in sitetruth/llm.py and NEO4J_* for Graphiti memory.
@@ -221,4 +221,9 @@ def project_vocabulary() -> dict[str, Any]:
 
 
 def main(http: bool = False) -> None:
-    server.run("streamable-http" if http else "stdio")
+    if not http:
+        server.run("stdio")
+        return
+    # SITETRUTH_HOST=0.0.0.0 inside a container; the default keeps the server on this machine only
+    server.run("streamable-http", host=os.getenv("SITETRUTH_HOST", "127.0.0.1"),
+               port=int(os.getenv("SITETRUTH_PORT", "8000")))
