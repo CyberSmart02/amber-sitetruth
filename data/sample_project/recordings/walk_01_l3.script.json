@@ -1,0 +1,36 @@
+{
+  "recording": "walk_01_l3.mp3",
+  "started_at": "2026-11-21T10:00:00+05:30",
+  "generated_by": "flite synthetic voices via ffmpeg (scripts/make_recordings.py)",
+  "note": "Ground truth from the script, not ASR output. speaker_role is for evaluation only.",
+  "segments": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 4.01,
+      "text": "Site manager here. Starting the level three plant room walk.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 1,
+      "start": 4.61,
+      "end": 11.77,
+      "text": "Chillers C. H. one and C. H. two stay in the level three plant room, as per schedule revision two.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 2,
+      "start": 12.38,
+      "end": 17.75,
+      "text": "Mechanical lead. Condenser pump P. seven also goes in the level three plant room.",
+      "speaker_role": "mechanical lead"
+    },
+    {
+      "index": 3,
+      "start": 18.34,
+      "end": 21.28,
+      "text": "Agreed. Next walk is on the twenty eighth.",
+      "speaker_role": "site manager"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+# Planted cases for evaluation (scripts/run_eval.py).
+# Each case checks one photo. `codes` must all appear in the result's findings.
+# valid_at defaults to the photo's observed_at; knowledge_as_of defaults to "after everything was ingested".
+
+recordings_expected:
+  # Decisions a correct extractor should store from each recording.
+  walk_01_l3:
+    store:
+      - {item: CH-1, attribute: install_location, value: L3-PR}
+      - {item: CH-2, attribute: install_location, value: L3-PR}
+      - {item: P-7, attribute: install_location, value: L3-PR}
+  walk_03_l4:
+    store:
+      - {item: CH-2, attribute: install_location, value: L4-PR}
+      - {item: AHU-3, attribute: install_location, value: L4-PR}
+    must_not_store:
+      # "will not go in the level three plant room" is a negation trap
+      - {item: CH-2, attribute: install_location, value: L3-PR}
+  call_05_fans:
+    store:
+      - {item: EF-4, attribute: model, value: EF-45}
+    must_flag: [CT-9]
+
+cases:
+  - id: ch1_correct
+    photo: ch1_l3.jpg
+    expect: {verdict: OK}
+
+  - id: ch2_wrong_room
+    photo: ch2_l3.jpg
+    expect: {verdict: HOLD, codes: [WRONG_LOCATION, STALE_RECORD]}
+    note: Decided on the 28 Nov walk to go to L4; schedule still says L3.
+
+  - id: ch2_audit_known_on_dec2
+    photo: ch2_l3.jpg
+    valid_at: "2026-12-02T09:00:00+05:30"
+    knowledge_as_of: "2026-12-02T18:00:00+05:30"
+    expect: {verdict: OK}
+    note: On 2 Dec memory only had walk_01 (CH-2 stays in L3). walk_03 was uploaded on 3 Dec.
+
+  - id: ch2_audit_known_now
+    photo: ch2_l3.jpg
+    valid_at: "2026-12-02T09:00:00+05:30"
+    expect: {verdict: HOLD, codes: [WRONG_LOCATION]}
+    note: Same moment, asked with everything we know today.
+
+  - id: ch2_right_room_stale_schedule
+    photo: ch2_l4.jpg
+    expect: {verdict: OK, codes: [STALE_RECORD]}
+
+  - id: ch02_label_variant
+    photo: ch02_l4.jpg
+    expect: {verdict: OK}
+    note: Label says CH-02 and CHL500W; records say CH-2 and CHL-500W.
+
+  - id: ahu3_wrong_model
+    photo: ahu3_l4_wrong_model.jpg
+    expect: {verdict: HOLD, codes: [MODEL_MISMATCH]}
+
+  - id: ef4_approved_substitute
+    photo: ef4_l4_ef45.jpg
+    expect: {verdict: OK, codes: [STALE_RECORD]}
+    note: EF-45 approved on the 1 Dec call; the order line still says EF-40.
+
+  - id: swb1_wrong_room
+    photo: swb1_l3.jpg
+    expect: {verdict: HOLD, codes: [WRONG_LOCATION]}
+
+  - id: p7_not_on_order
+    photo: p7_l3.jpg
+    expect: {verdict: UNMATCHED, codes: [NOT_ON_ORDER]}
+
+  - id: ct9_unknown_item
+    photo: ct9_l3_unknown.jpg
+    expect: {verdict: UNMATCHED, codes: [NOT_IN_RECORDS]}
+
+  - id: ch1_no_room_sign
+    photo: ch1_no_room_sign.jpg
+    expect: {verdict: UNMATCHED, codes: [ROOM_UNKNOWN]}
+
+  - id: ch1_blurry
+    photo: ch1_blurry.jpg
+    expect: {verdict: UNMATCHED, codes: [UNREADABLE]}

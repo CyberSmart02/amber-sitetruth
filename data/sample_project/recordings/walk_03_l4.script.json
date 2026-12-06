@@ -1,0 +1,43 @@
+{
+  "recording": "walk_03_l4.mp3",
+  "started_at": "2026-11-28T14:30:00+05:30",
+  "generated_by": "flite synthetic voices via ffmpeg (scripts/make_recordings.py)",
+  "note": "Ground truth from the script, not ASR output. speaker_role is for evaluation only.",
+  "segments": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 4.34,
+      "text": "Site manager here. Level four walk, twenty eighth November.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 1,
+      "start": 4.94,
+      "end": 10.77,
+      "text": "Structural engineer. The level three slab check came back. It cannot take a second chiller.",
+      "speaker_role": "structural engineer"
+    },
+    {
+      "index": 2,
+      "start": 11.38,
+      "end": 15.95,
+      "text": "Then chiller C. H. two will not go in the level three plant room.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 3,
+      "start": 16.55,
+      "end": 22.05,
+      "text": "Chiller C. H. two goes to the level four plant room instead. Update the schedule.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 4,
+      "start": 22.66,
+      "end": 28.6,
+      "text": "Mechanical lead. Understood. Air handler A. H. U. three stays in the level four plant room.",
+      "speaker_role": "mechanical lead"
+    }
+  ]
+}

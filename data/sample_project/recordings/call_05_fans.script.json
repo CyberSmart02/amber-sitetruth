@@ -1,0 +1,36 @@
+{
+  "recording": "call_05_fans.mp3",
+  "started_at": "2026-12-01T09:15:00+05:30",
+  "generated_by": "flite synthetic voices via ffmpeg (scripts/make_recordings.py)",
+  "note": "Ground truth from the script, not ASR output. speaker_role is for evaluation only.",
+  "segments": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 5.6,
+      "text": "Procurement lead. Vendor B cannot ship exhaust fan model E. F. forty before January.",
+      "speaker_role": "procurement lead"
+    },
+    {
+      "index": 1,
+      "start": 6.2,
+      "end": 11.38,
+      "text": "They can ship model E. F. forty five this week. Same duty, larger frame.",
+      "speaker_role": "procurement lead"
+    },
+    {
+      "index": 2,
+      "start": 11.98,
+      "end": 18.96,
+      "text": "Site manager. Approved. We accept model E. F. forty five for exhaust fan E. F. four.",
+      "speaker_role": "site manager"
+    },
+    {
+      "index": 3,
+      "start": 19.56,
+      "end": 23.27,
+      "text": "Also, cooling tower C. T. nine will go on the roof.",
+      "speaker_role": "procurement lead"
+    }
+  ]
+}

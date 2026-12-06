@@ -1,0 +1,46 @@
+# Synthetic site recordings. No real people: every line is spoken by a
+# synthetic voice (flite, via ffmpeg). Speakers are roles, never names.
+#
+# started_at   = when the recording began (valid time origin)
+# ingest_at    = when the recording reaches SiteTruth (system time) in the demo.
+#                walk_03 arrives five days late on purpose: the decision was made
+#                on 28 Nov but nobody uploaded it until 3 Dec.
+# device_id    = synthetic recorder id (no personal identifiers)
+
+recordings:
+  - id: walk_01_l3
+    file: walk_01_l3.mp3
+    kind: site walk
+    started_at: "2026-11-21T10:00:00+05:30"
+    ingest_at: "2026-11-21T12:00:00+05:30"
+    device_id: REC-02
+    lines:
+      - {role: site manager, voice: rms, text: "Site manager here. Starting the level three plant room walk."}
+      - {role: site manager, voice: rms, text: "Chillers C. H. one and C. H. two stay in the level three plant room, as per schedule revision two."}
+      - {role: mechanical lead, voice: awb, text: "Mechanical lead. Condenser pump P. seven also goes in the level three plant room."}
+      - {role: site manager, voice: rms, text: "Agreed. Next walk is on the twenty eighth."}
+
+  - id: walk_03_l4
+    file: walk_03_l4.mp3
+    kind: site walk
+    started_at: "2026-11-28T14:30:00+05:30"
+    ingest_at: "2026-12-03T10:00:00+05:30"
+    device_id: REC-02
+    lines:
+      - {role: site manager, voice: rms, text: "Site manager here. Level four walk, twenty eighth November."}
+      - {role: structural engineer, voice: slt, text: "Structural engineer. The level three slab check came back. It cannot take a second chiller."}
+      - {role: site manager, voice: rms, text: "Then chiller C. H. two will not go in the level three plant room."}
+      - {role: site manager, voice: rms, text: "Chiller C. H. two goes to the level four plant room instead. Update the schedule."}
+      - {role: mechanical lead, voice: awb, text: "Mechanical lead. Understood. Air handler A. H. U. three stays in the level four plant room."}
+
+  - id: call_05_fans
+    file: call_05_fans.mp3
+    kind: phone call
+    started_at: "2026-12-01T09:15:00+05:30"
+    ingest_at: "2026-12-01T10:00:00+05:30"
+    device_id: REC-05
+    lines:
+      - {role: procurement lead, voice: slt, text: "Procurement lead. Vendor B cannot ship exhaust fan model E. F. forty before January."}
+      - {role: procurement lead, voice: slt, text: "They can ship model E. F. forty five this week. Same duty, larger frame."}
+      - {role: site manager, voice: rms, text: "Site manager. Approved. We accept model E. F. forty five for exhaust fan E. F. four."}
+      - {role: procurement lead, voice: slt, text: "Also, cooling tower C. T. nine will go on the roof."}
