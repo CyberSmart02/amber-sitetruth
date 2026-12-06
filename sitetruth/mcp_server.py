@@ -24,6 +24,8 @@ INSTRUCTIONS = """SiteTruth checks the job site against the project's records an
 Use check_here with a site photo (equipment label + room tag in frame) before work happens at a spot.
 Use ingest_recording for site walks, calls and meetings (synthetic voices only), so decisions reach memory.
 Use what_was_decided to see the current decision for an item, or what was known at an earlier time.
+Use record_updates to see the record changes drafted from decisions; approve_record_update / reject_record_update
+only after the responsible person has said so (pass their role, never a name).
 Every answer carries sources (order line, schedule row, drawing, photo, or moment in a recording), a confidence,
 and needs_human. When SiteTruth cannot match something it returns UNMATCHED instead of guessing."""
 
@@ -125,6 +127,39 @@ def what_was_decided(item: str, valid_at: str | None = None, knowledge_as_of: st
     Use valid_at and knowledge_as_of (ISO times) to ask what was decided, as known at an earlier moment.
     """
     return get_agent().what_was_decided(item, valid_at, knowledge_as_of)
+
+
+@server.tool(structured_output=True)
+@_clear_errors
+def record_updates(status: str = "pending", item: str | None = None) -> dict[str, Any]:
+    """Record updates SiteTruth has drafted from decisions heard on site, for a person to approve.
+
+    status: pending (default), approved, rejected, withdrawn, or "" for all. item: optional equipment tag.
+    Each update names the record row it changes, the old and new value, and the decision (recording, span,
+    quote) it comes from. Updates are drafted when a recording is ingested, before any photo is checked.
+    """
+    if status not in ("", "pending", "approved", "rejected", "withdrawn"):
+        raise ValueError("status must be pending, approved, rejected, withdrawn, or empty for all.")
+    ups = get_agent().record_updates(status or None, item)
+    return {"count": len(ups), "updates": [u.model_dump(mode="json") for u in ups]}
+
+
+@server.tool(structured_output=True)
+@_clear_errors
+def approve_record_update(update_id: int, approved_by_role: str, note: str | None = None) -> dict[str, Any]:
+    """Approve a pending record update. This changes what SiteTruth treats as the project's records.
+
+    Ask the responsible person before calling this. approved_by_role: their role (e.g. "project engineer"),
+    never a name. An update whose decision has been superseded is withdrawn instead and an error is returned.
+    """
+    return get_agent().decide_record_update(update_id, True, approved_by_role, note).model_dump(mode="json")
+
+
+@server.tool(structured_output=True)
+@_clear_errors
+def reject_record_update(update_id: int, rejected_by_role: str, note: str | None = None) -> dict[str, Any]:
+    """Reject a pending record update (it will not be proposed again for the same decision)."""
+    return get_agent().decide_record_update(update_id, False, rejected_by_role, note).model_dump(mode="json")
 
 
 @server.tool(structured_output=True)

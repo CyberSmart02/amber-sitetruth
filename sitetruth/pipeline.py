@@ -13,9 +13,10 @@ from .checker import check, fmt, site_tz
 from .decisions import extract_decisions
 from .llm import CacheMiss, CachedModel, build_model
 from .records import ProjectRecords
-from .schemas import Attribute, CheckResult, Flag, IngestReport, Sighting, SourceRef
+from .schemas import Attribute, CheckResult, Flag, IngestReport, RecordUpdate, Sighting, SourceRef
 from .store import DecisionStore, to_utc
 from .transcribe import ASRTranscriber, ScriptTranscriber
+from .updates import apply_updates, reconcile
 from .vision import LLMLabelReader, OCRLabelReader, build_sighting, load_photo, ocr_text, tesseract_available
 
 log = logging.getLogger("sitetruth")
@@ -66,6 +67,10 @@ class SiteTruth:
         self.reader = LLMLabelReader(self.model) if vision == "llm" else OCRLabelReader()
         self.transcriber = ASRTranscriber(self.model) if transcriber == "asr" else ScriptTranscriber()
 
+    def records_at(self, known_at: datetime | None = None) -> ProjectRecords:
+        """The project records as known at `known_at`: the CSV records plus updates approved by then."""
+        return apply_updates(self.records, self.store.approved_updates(known_at), fmt)
+
     def vocabulary_hint(self) -> str:
         """Project terms given to speech-to-text so tags like 'CH-2' are spelled the project's way."""
         tags = ", ".join(sorted(self.records.known_tags()))
@@ -106,9 +111,12 @@ class SiteTruth:
                 self.memory.add_recording(audio_path.name, segments, started, decisions)
             except Exception as exc:  # memory mirror must never break the check
                 flags.append(Flag(reason="MEMORY_MIRROR_FAILED", detail={"error": str(exc)[:300]}))
+        # draft record updates now, the day the decision arrives, instead of waiting for a photo to catch it
+        pending, conflicts = reconcile(self.records_at, self.store, known)
+        flags += [f for f in conflicts if f.detail.get("item_tag") in {d.item_tag for d in decisions}]
         report = IngestReport(
             recording=ref, started_at=started, known_at=known, segments=len(segments),
-            decisions_stored=decisions, flagged=flags,
+            decisions_stored=decisions, flagged=flags, record_updates=pending,
             usage={"transcription": asr_usage, "extraction": llm_usage, "transcriber": self.transcriber.name},
         )
         self.store.mark_ingested(content_hash, "recording", audio_path.name, known, report.model_dump(mode="json"))
@@ -146,12 +154,50 @@ class SiteTruth:
         knowledge_as_of: str | datetime | None = None,
     ) -> CheckResult:
         sighting, usage = self.read_photo(photo_path, observed_at, device_id)
+        now = self.clock()
+        ka = parse_time(knowledge_as_of)
         result = check(
-            sighting, self.records, self.store,
-            valid_at=parse_time(valid_at), knowledge_as_of=parse_time(knowledge_as_of), now=self.clock(),
+            sighting, self.records_at(ka or now), self.store,
+            valid_at=parse_time(valid_at), knowledge_as_of=ka, now=now,
         )
+        if ka is None:
+            # link each drafted update to the approval queue (queued once, however many photos show it)
+            for a in result.actions:
+                if a.type == "update_record" and "update_key" in a.payload:
+                    u = self._queue_drafted(a.payload, now)
+                    if u is not None:
+                        a.payload.update(update_id=u.id, status=u.status)
         result.usage = usage
         return result
+
+    def _queue_drafted(self, payload: dict, now: datetime) -> RecordUpdate | None:
+        for u in self.store.list_updates():
+            if u.dedupe_key() == payload["update_key"]:
+                return u
+        # not queued yet (e.g. a database from before reconcile existed): reconcile now
+        reconcile(self.records_at, self.store, now)
+        return next((u for u in self.store.list_updates() if u.dedupe_key() == payload["update_key"]), None)
+
+    # ---------- record updates (approval queue) ----------
+    def record_updates(self, status: str | None = "pending", item: str | None = None) -> list[RecordUpdate]:
+        tag = self.records.resolve_tag(item) if item else None
+        if item and tag is None:
+            raise ValueError(f"'{item}' is not a known equipment tag in this project.")
+        return self.store.list_updates(status or None, tag)
+
+    def decide_record_update(self, update_id: int, approve: bool, by_role: str, note: str | None = None,
+                             at: str | datetime | None = None) -> RecordUpdate:
+        """Approve or reject a pending update. `by_role` is a role ("project engineer"), never a person's name.
+
+        The queue is reconciled first, so an update whose decision was superseded since it was drafted is
+        withdrawn instead of approved.
+        """
+        if not (by_role or "").strip():
+            raise ValueError("Say who decides, as a role (e.g. 'project engineer').")
+        when = parse_time(at) or self.clock()
+        reconcile(self.records_at, self.store, when)
+        return self.store.set_update_status(int(update_id), "approved" if approve else "rejected", when,
+                                            by=by_role.strip().lower(), note=note)
 
     # ---------- questions ----------
     def what_was_decided(
@@ -168,15 +214,17 @@ class SiteTruth:
         for attr in Attribute:
             rows = self.store.as_of(tag, attr, va, ka)
             current[attr.value] = [r.model_dump(mode="json") for r in rows]
-        row = self.records.schedule.get(tag)
+        records = self.records_at(ka)
+        row = records.schedule.get(tag)
         records_view = {
             "equipment_schedule": ({"room_tag": row.room_tag, "model": row.model,
-                                    "source": self.records.schedule_source(row).model_dump()} if row else None),
+                                    "source": records.schedule_source(row).model_dump()} if row else None),
             "purchase_orders": [{"po": p.po_number, "line": p.line, "model": p.model,
-                                 "source": self.records.po_source(p).model_dump()}
-                                for p in self.records.po_lines_for(tag)],
-            "drawings": [self.records.drawing_source(d).model_dump() for d in self.records.drawings_for(tag)],
+                                 "source": records.po_source(p).model_dump()}
+                                for p in records.po_lines_for(tag)],
+            "drawings": [records.drawing_source(d).model_dump() for d in records.drawings_for(tag)],
         }
+        updates = [u for u in self.store.list_updates(item=tag) if u.proposed_at and u.proposed_at <= ka]
         timeline = [r.model_dump(mode="json") for r in self.store.timeline(tag, known_at=ka)]
         summary = []
         loc = current["install_location"]
@@ -190,7 +238,11 @@ class SiteTruth:
             summary.append(f"No decision heard on site; schedule says {row.room_tag}.")
         if len(loc) > 1:
             summary.append("Conflicting location decisions; needs a person.")
+        waiting = [u for u in updates if u.status == "pending" or (u.decided_at and u.decided_at > ka)]
+        if waiting:
+            summary.append("Record updates awaiting approval: " + ", ".join(f"#{u.id}" for u in waiting) + ".")
         return {
             "item": tag, "matched": True, "valid_at": va.isoformat(), "knowledge_as_of": ka.isoformat(),
             "summary": " ".join(summary), "current": current, "records": records_view, "timeline": timeline,
+            "record_updates": [u.model_dump(mode="json") for u in updates],
         }

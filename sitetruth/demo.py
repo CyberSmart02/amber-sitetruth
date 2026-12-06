@@ -4,7 +4,9 @@
   28 Nov  site walk: the L3 slab can't take a second chiller -> CH-2 goes to L4
           ...but the recording is only uploaded on 3 Dec, and the schedule is never updated
    1 Dec  call: EF-45 approved instead of EF-40 for exhaust fan EF-4
-   4 Dec  a crew is about to install CH-2 in the L3 plant room. They take a photo.
+          SiteTruth drafts the record updates the day each decision arrives (3 Dec for CH-2)
+   4 Dec  a crew is about to install CH-2 in the L3 plant room. They take a photo: HOLD.
+          The project engineer approves the drafted updates; the crew moves CH-2 to L4: OK.
 """
 
 from __future__ import annotations
@@ -36,13 +38,19 @@ def _show_check(r, label: str) -> None:
         print(f"  > {a.type}: {a.target} - {a.summary}")
 
 
+def _fmt(dt) -> str:
+    from .checker import fmt
+
+    return fmt(dt) if dt else "-"
+
+
 def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = "runs/demo",
              db: str | Path = ":memory:", memory=None, model=None) -> dict:
     project = Path(project)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    clock_time = parse_time("2026-12-04T09:25:00+05:30")
-    st = SiteTruth(project, db_path=db, model=model, memory=memory, clock=lambda: clock_time)
+    clock = {"now": parse_time("2026-12-04T09:25:00+05:30")}
+    st = SiteTruth(project, db_path=db, model=model, memory=memory, clock=lambda: clock["now"])
     spec = yaml.safe_load((project / "recordings" / "scripts.yaml").read_text(encoding="utf-8"))
     recs = {r["id"]: r for r in spec["recordings"]}
     photos = {p["file"]: p for p in
@@ -66,6 +74,9 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
             print(f"    stored: {d.item_tag} {d.attribute.value} = {d.value}  ({d.speaker_role}, {d.source.locator})")
         for f in rep.flagged:
             print(f"    flagged: {f.reason} {json.dumps(f.detail)[:110]}")
+        new = [u for u in rep.record_updates if u.proposed_at == rep.known_at]
+        for u in new:
+            print(f"    drafted for approval: #{u.id} {u.target}: {u.summary}")
 
     _hr("4 Dec, 09:20 - crew is about to install CH-2 in the L3 plant room")
     p = photos["ch2_l3.jpg"]
@@ -79,8 +90,20 @@ def run_demo(project: str | Path = "data/sample_project", out_dir: str | Path = 
     _show_check(then, "as known on 2 Dec")
     saved["check_ch2_l3_known_dec2"] = then.model_dump(mode="json")
 
+    _hr("09:40 - the project engineer reviews the drafted record updates")
+    clock["now"] = parse_time("2026-12-04T09:40:00+05:30")
+    queue = st.record_updates("pending")
+    for u in queue:
+        print(f"  #{u.id} [{u.status}] {u.target}: {u.summary}  (drafted {_fmt(u.proposed_at)}, "
+              f"because {u.because.ref} {u.because.locator})")
+    approved = [st.decide_record_update(u.id, True, "project engineer", "Agreed on the 28 Nov walk.")
+                for u in queue if u.item_tag == "CH-2"]
+    print(f"  approved by the project engineer: " + ", ".join(f"#{u.id}" for u in approved))
+    saved["record_updates"] = [u.model_dump(mode="json") for u in st.record_updates(None)]
+
     _hr("Crew moves CH-2 to L4")
     p2 = photos["ch2_l4.jpg"]
+    clock["now"] = parse_time("2026-12-04T11:10:00+05:30")
     r2 = st.check_here(project / "photos" / "ch2_l4.jpg", p2["observed_at"], p2["device_id"])
     _show_check(r2, "ch2_l4.jpg")
     saved["check_ch2_l4"] = r2.model_dump(mode="json")

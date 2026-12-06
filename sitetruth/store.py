@@ -22,7 +22,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .schemas import Attribute, Decision, Sighting, SourceRef, StoredDecision
+from .schemas import Attribute, Decision, RecordUpdate, Sighting, SourceRef, StoredDecision
 
 _FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS sightings (
     observed_at TEXT NOT NULL,
     known_at TEXT NOT NULL,
     sighting_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS record_updates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dedupe_key TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL,
+    item_tag TEXT NOT NULL,
+    proposed_at TEXT NOT NULL,
+    decided_at TEXT,
+    update_json TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ingested (
     content_hash TEXT PRIMARY KEY,
@@ -260,3 +269,69 @@ class DecisionStore:
                 (item, ts(known_at)),
             )
         return [Sighting.model_validate_json(r[0]) for r in rows]
+
+    # ---------- record updates (approval queue) ----------
+    def _update(self, r: sqlite3.Row) -> RecordUpdate:
+        u = RecordUpdate.model_validate_json(r["update_json"])
+        u.id, u.status = r["id"], r["status"]
+        return u
+
+    @_locked
+    def propose_update(self, u: RecordUpdate, at: datetime) -> RecordUpdate:
+        """Queue an update for approval. Idempotent: the same change from the same decision is queued once,
+        and an update a person already approved or rejected is not proposed again."""
+        key = u.dedupe_key()
+        r = self.db.execute("SELECT * FROM record_updates WHERE dedupe_key=?", (key,)).fetchone()
+        if r is not None:
+            return self._update(r)
+        u = u.model_copy(update={"id": None, "status": "pending", "proposed_at": at})
+        with self.db:
+            cur = self.db.execute(
+                "INSERT INTO record_updates (dedupe_key,status,item_tag,proposed_at,update_json) VALUES (?,?,?,?,?)",
+                (key, "pending", u.item_tag, ts(at), u.model_dump_json()))
+        return self.get_update(cur.lastrowid)
+
+    @_locked
+    def get_update(self, update_id: int) -> RecordUpdate | None:
+        r = self.db.execute("SELECT * FROM record_updates WHERE id=?", (update_id,)).fetchone()
+        return self._update(r) if r else None
+
+    @_locked
+    def list_updates(self, status: str | None = None, item: str | None = None) -> list[RecordUpdate]:
+        q, args = "SELECT * FROM record_updates WHERE 1=1", []
+        if status:
+            q, args = q + " AND status=?", args + [status]
+        if item:
+            q, args = q + " AND item_tag=?", args + [item]
+        return [self._update(r) for r in self.db.execute(q + " ORDER BY id", args)]
+
+    @_locked
+    def set_update_status(self, update_id: int, status: str, at: datetime, by: str | None = None,
+                          note: str | None = None) -> RecordUpdate:
+        """Approve, reject or withdraw a pending update. Only pending updates can change status."""
+        u = self.get_update(update_id)
+        if u is None:
+            raise ValueError(f"No record update #{update_id}.")
+        if u.status != "pending":
+            raise ValueError(f"Record update #{update_id} is already {u.status}"
+                             + (f" ({u.note})" if u.note else "") + "; only pending updates can be decided.")
+        if u.proposed_at and to_utc(at) < to_utc(u.proposed_at):
+            raise SystemTimeError(f"Update #{update_id} was proposed at {u.proposed_at}; it cannot be decided "
+                                  f"earlier ({at}).")
+        u = u.model_copy(update={"status": status, "decided_at": at, "decided_by": by, "note": note})
+        with self.db:
+            self.db.execute("UPDATE record_updates SET status=?, decided_at=?, update_json=? WHERE id=?",
+                            (status, ts(at), u.model_dump_json(), update_id))
+        return u
+
+    @_locked
+    def approved_updates(self, known_at: datetime | None = None) -> list[RecordUpdate]:
+        """Approved updates in approval order; with known_at, only those approved by then."""
+        if known_at is None:
+            rows = self.db.execute(
+                "SELECT * FROM record_updates WHERE status='approved' ORDER BY decided_at, id")
+        else:
+            rows = self.db.execute(
+                "SELECT * FROM record_updates WHERE status='approved' AND decided_at <= ? ORDER BY decided_at, id",
+                (ts(known_at),))
+        return [self._update(r) for r in rows]

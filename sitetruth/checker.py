@@ -16,6 +16,7 @@ from .records import ProjectRecords
 from .schemas import Action, Attribute, CheckResult, Finding, Sighting, SourceRef, StoredDecision, Verdict
 from .store import DecisionStore
 from .text import compact
+from .updates import as_action, draft_updates
 
 HOLD_CODES = {"WRONG_LOCATION", "MODEL_MISMATCH"}
 UNMATCHED_CODES = {
@@ -150,33 +151,20 @@ def check(
         used_decisions.append(d)
         room_exp, room_from = d.value, "decision"
         sources.append(d.source)
-        if row and row.room_tag != d.value:
-            stale_src = [records.schedule_source(row)]
-            actions.append(Action(
-                type="update_record", target=f"equipment_schedule.csv row {row.row}",
-                summary=f"Change {item} room from {row.room_tag} to {d.value}.",
-                payload={"field": "room_tag", "from": row.room_tag, "to": d.value,
-                         "because": d.source.model_dump(), "requires_approval": True}))
-            for dr in records.drawings_for(item):
-                if d.value not in dr.rooms:
-                    stale_src.append(records.drawing_source(dr))
-                    actions.append(Action(
-                        type="update_record", target=f"drawing {dr.sheet} rev {dr.rev}",
-                        summary=f"Remove {item} from {dr.sheet} ({', '.join(dr.rooms)}).",
-                        payload={"because": d.source.model_dump(), "requires_approval": True}))
-            for dr in records.drawings:
-                if d.value in dr.rooms and item not in dr.equipment_tags:
-                    stale_src.append(records.drawing_source(dr))
-                    actions.append(Action(
-                        type="update_record", target=f"drawing {dr.sheet} rev {dr.rev}",
-                        summary=f"Add {item} to {dr.sheet} ({d.value}).",
-                        payload={"because": d.source.model_dump(), "requires_approval": True}))
+        drafts = draft_updates(item, Attribute.install_location, d, records)
+        if drafts:
+            stale_src = [u.record_source for u in drafts]
+            actions.extend(as_action(u) for u in drafts)
             findings.append(Finding(
                 code="STALE_RECORD", severity="warning",
-                message=f"Records still put {item} in {row.room_tag}, but it was decided to go to {d.value} "
-                        f"({_said(d)}).",
+                message=(f"Records still put {item} in {row.room_tag}, but it was decided to go to {d.value} "
+                         f"({_said(d)})." if row and row.room_tag != d.value else
+                         f"Drawing {', '.join(u.key for u in drafts)} does not show {item} in {d.value}, but it "
+                         f"was decided to go there ({_said(d)})."),
                 sources=stale_src + [d.source]))
             sources += stale_src
+        elif row:
+            sources.append(records.schedule_source(row))  # the records agree with the decision
     elif row:
         room_exp, room_from = row.room_tag, "equipment_schedule"
         sources.append(records.schedule_source(row))
@@ -225,16 +213,13 @@ def check(
         used_decisions.append(d)
         model_exp, model_from = d.value, "decision"
         sources.append(d.source)
-        if rec_model and not records.same_model(rec_model, d.value):
+        drafts = draft_updates(item, Attribute.model, d, records)
+        if drafts:
             findings.append(Finding(
                 code="STALE_RECORD", severity="warning",
                 message=f"{rec_src[0].ref} still says model {rec_model}, but {d.value} was approved ({_said(d)}).",
                 sources=rec_src + [d.source]))
-            actions.append(Action(
-                type="update_record", target=rec_src[0].ref,
-                summary=f"Change {item} model from {rec_model} to {d.value}.",
-                payload={"field": "model", "from": rec_model, "to": d.value,
-                         "because": d.source.model_dump(), "requires_approval": True}))
+            actions.extend(as_action(u) for u in drafts)
             sources += rec_src
     elif rec_model:
         model_exp, model_from = rec_model, rec_from

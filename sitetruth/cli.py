@@ -56,6 +56,15 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--valid-at")
     d.add_argument("--knowledge-as-of")
 
+    u = sub.add_parser("updates", help="record updates drafted from site decisions (approval queue)")
+    u.add_argument("--status", default="pending", help="pending (default), approved, rejected, withdrawn, all")
+    u.add_argument("--item")
+    for name, verb in (("approve", "approve"), ("reject", "reject")):
+        a = sub.add_parser(name, help=f"{verb} a pending record update")
+        a.add_argument("update_id", type=int)
+        a.add_argument("--by", required=True, help="the approver's role, e.g. 'project engineer' (never a name)")
+        a.add_argument("--note")
+
     q = sub.add_parser("ask", help="open question over site memory (Graphiti)")
     q.add_argument("question")
 
@@ -97,6 +106,12 @@ def main(argv: list[str] | None = None) -> int:
                                args.knowledge_as_of).model_dump(mode="json")
     elif args.cmd == "decided":
         out = agent.what_was_decided(args.item, args.valid_at, args.knowledge_as_of)
+    elif args.cmd == "updates":
+        ups = agent.record_updates(None if args.status == "all" else args.status, args.item)
+        out = {"count": len(ups), "updates": [x.model_dump(mode="json") for x in ups]}
+    elif args.cmd in ("approve", "reject"):
+        out = agent.decide_record_update(args.update_id, args.cmd == "approve", args.by,
+                                         args.note).model_dump(mode="json")
     elif args.cmd == "ask":
         if agent.memory is None:
             out = {"available": False, "reason": "Set NEO4J_URI and install graphiti-core to use site memory."}
@@ -112,7 +127,7 @@ def run() -> int:
 
     try:
         return main()
-    except CacheMiss as exc:
+    except (CacheMiss, ValueError) as exc:
         print(f"[sitetruth] {exc}", file=sys.stderr)
         return 2
 

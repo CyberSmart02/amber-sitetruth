@@ -78,6 +78,43 @@ class TranscriptSegment(BaseModel):
     text: str
 
 
+UpdateStatus = Literal["pending", "approved", "rejected", "withdrawn"]
+
+
+class RecordUpdate(BaseModel):
+    """A change to a project record, drafted from a grounded decision.
+
+    Drafted as soon as a decision disagrees with the records (at ingest, not only when a photo is checked),
+    and applied only after a person approves it. Approved updates are layered over the CSV records with
+    their approval time, so "what did the records say on date X" stays answerable. The CSV files are never
+    rewritten by SiteTruth.
+    """
+
+    id: int | None = None
+    status: UpdateStatus = "pending"
+    item_tag: str
+    attribute: Attribute
+    record: Literal["equipment_schedule", "drawing", "purchase_order"]
+    key: str = Field(description="Which record: schedule tag, drawing sheet, or 'PO-1043 line 1'")
+    target: str = Field(description="Human-readable target, e.g. 'equipment_schedule.csv row 3'")
+    op: Literal["set", "add", "remove"]
+    field: str
+    from_value: str | None = None
+    to_value: str
+    summary: str
+    because: SourceRef = Field(description="The decision this update comes from (recording, span, quote)")
+    decision_id: int | None = None
+    record_source: SourceRef | None = Field(default=None, description="The record row that is out of date")
+    proposed_at: datetime | None = None
+    decided_at: datetime | None = None
+    decided_by: str | None = Field(default=None, description="Role of the approver (a role, never a name)")
+    note: str | None = None
+
+    def dedupe_key(self) -> str:
+        return "|".join([self.record, self.key, self.op, self.field, self.to_value,
+                         self.because.ref, self.because.locator or ""])
+
+
 class IngestReport(BaseModel):
     recording: SourceRef
     started_at: datetime
@@ -85,6 +122,8 @@ class IngestReport(BaseModel):
     segments: int
     decisions_stored: list[Decision]
     flagged: list[Flag]
+    record_updates: list[RecordUpdate] = Field(
+        default_factory=list, description="Record updates awaiting approval after this recording (drafted now)")
     usage: dict[str, Any] = Field(default_factory=dict)
 
 

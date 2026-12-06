@@ -33,6 +33,7 @@ class ScheduleRow:
     rev: str
     issued: str
     row: int
+    amended: str = ""  # set when an approved SiteTruth update changed this row (never written to the CSV)
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class POLine:
     deliver_to: str
     status: str
     row: int
+    amended: str = ""
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,7 @@ class Drawing:
     rooms: tuple[str, ...]
     equipment_tags: tuple[str, ...]
     row: int
+    amended: str = ""
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -180,7 +183,7 @@ class ProjectRecords:
         return SourceRef(
             kind="equipment_schedule",
             ref=f"equipment_schedule.csv ({row.rev}, issued {row.issued})",
-            locator=f"row {row.row}",
+            locator=f"row {row.row}" + (f"; {row.amended}" if row.amended else ""),
             quote=f"{row.tag} | {row.model} | {row.room_tag}",
         )
 
@@ -188,7 +191,7 @@ class ProjectRecords:
         return SourceRef(
             kind="purchase_order",
             ref=f"{p.po_number} line {p.line}",
-            locator=f"purchase_orders.csv row {p.row}",
+            locator=f"purchase_orders.csv row {p.row}" + (f"; {p.amended}" if p.amended else ""),
             quote=f"{p.tag} | {p.manufacturer} {p.model} | qty {p.qty} | {p.status}",
         )
 
@@ -196,7 +199,7 @@ class ProjectRecords:
         return SourceRef(
             kind="drawing",
             ref=f"{d.sheet} rev {d.rev}",
-            locator=f"drawings.csv row {d.row}",
+            locator=f"drawings.csv row {d.row}" + (f"; {d.amended}" if d.amended else ""),
             quote=f"{d.title}: {', '.join(d.equipment_tags)}",
         )
 
