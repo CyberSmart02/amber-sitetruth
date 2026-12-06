@@ -51,7 +51,7 @@ git clone <this repo> && cd amber-sitetruth
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[all,local]"        # local = faster-whisper speech-to-text
 # Tesseract OCR:  Ubuntu: sudo apt install tesseract-ocr   macOS: brew install tesseract
-cp .env.example .env                 # pick a model endpoint (see below)
+cp .env.example .env                 # add a free Groq key (console.groq.com), or pick another endpoint below
 ```
 
 **No key at all:** `python -m sitetruth --offline demo` replays the model answers recorded in
@@ -82,7 +82,8 @@ SiteTruth talks to models through the OpenAI-compatible API, so the endpoint is 
 
 | Endpoint | Setting | Notes |
 |---|---|---|
-| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | What we used, with a Groq provider: `SITETRUTH_TEXT_MODEL=groq/openai/gpt-oss-120b` for decision extraction and `SITETRUTH_VISION_MODEL=groq/qwen/qwen3.8-27b` for photos, cross-checked by local OCR. Pin models: routes like `auto/best-chat` pick a different model per call. The model that actually answered is logged with every call. |
+| Groq (default) | `SITETRUTH_LLM_BASE_URL=https://api.groq.com/openai/v1` | What we used: `SITETRUTH_TEXT_MODEL=openai/gpt-oss-120b` for decision extraction and `SITETRUTH_VISION_MODEL=qwen/qwen3.8-27b` for photos, cross-checked by local OCR. One free key covers both. The model that actually answered is logged with every call. |
+| OmniRoute (local gateway) | `SITETRUTH_LLM_BASE_URL=http://localhost:20128/api/v1` | The same Groq models with OmniRoute's prefix (`groq/openai/gpt-oss-120b`, `groq/qwen/qwen3.8-27b`); we measured with it first and got the same results. Pin models: routes like `auto/best-chat` pick a different model per call. |
 | Google Gemini | `SITETRUTH_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` | `SITETRUTH_MIN_INTERVAL_S` spaces calls out for free-tier limits. |
 | Ollama (fully local) | `SITETRUTH_LLM_BASE_URL=http://localhost:11434/v1` | No data leaves the machine; photos read by OCR. |
 | OpenAI | `OPENAI_API_KEY=...` | Also enables the Whisper API and Graphiti memory. |
@@ -212,7 +213,7 @@ item and value said in the quoted sentences.
 - **Graphiti** (Zep's open-source temporal knowledge graph, `sitetruth/memory.py`), optional: open questions
   across everything heard on site ("why was CH-2 moved?"), each fact with `valid_at` / `invalid_at` and links
   to its recording. Graphiti makes its own model calls per episode, so it turns on only with a direct
-  `OPENAI_API_KEY` (or `SITETRUTH_GRAPHITI=1`); our OmniRoute run did not use it. Its answers are recall, not
+  `OPENAI_API_KEY` (or `SITETRUTH_GRAPHITI=1`); our Groq run did not use it. Its answers are recall, not
   verified findings: checks never read from it.
 
 **Where is it.** Every checked photo leaves a sighting (item, room, time, device ID, never a person). `where_is`
@@ -234,18 +235,18 @@ spoken room aliases) links all three without asking a model to guess.
 | Step | Model | Where it runs |
 |---|---|---|
 | Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
-| Decision extraction | OpenAI's open-weight `gpt-oss-120b`, requested as `groq/openai/gpt-oss-120b`; answered by `openai/gpt-oss-120b` on all three recordings, per `runs/eval/results.json` | Groq, through the local OmniRoute gateway |
-| Photo reading | Hybrid: Qwen 3.8-27B (`groq/qwen/qwen3.8-27b`, answered by `qwen/qwen3.8-27b` on all 13 photos) reads the label, room sign and whether a person is in frame; Tesseract OCR independently confirms the tag and room, lowering confidence when they disagree, and reads alone if the model is unreachable | Groq through OmniRoute; OCR locally |
+| Decision extraction | OpenAI's open-weight `gpt-oss-120b` (Groq production model), requested and answered as `openai/gpt-oss-120b` on all three recordings, per `runs/eval/results.json` | Groq API |
+| Photo reading | Hybrid: Qwen 3.8-27B (`qwen/qwen3.8-27b`, a Groq preview model; answered on all 13 photos) reads the label, room sign and whether a person is in frame; Tesseract OCR independently confirms the tag and room, lowering confidence when they disagree, and reads alone if the model is unreachable | Groq API; OCR locally |
 | Memory (optional) | Graphiti + Neo4j | self-hosted |
 
-Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval/results.md`):
+Measured on the sample project with `python -m sitetruth eval` against the Groq API (fills `runs/eval/results.md`):
 
 | Measure | Value |
 |---|---|
-| Photo check (one photo), hybrid | 20.8 s median (5.7-21.7 s), almost all of it the vision call; $0 on Groq's free tier |
+| Photo check (one photo), hybrid | ~2.5 s when not rate-limited (vision call 1.7-2.1 s). In the eval, 13 checks back to back, the median was 20.5 s: Groq's free-tier token-per-minute limit admits about 3 photos a minute. $0 on the free tier, about $0.002 a photo at paid rates |
 | Photo check (one photo), OCR only (`SITETRUTH_VISION=ocr`) | 0.88 s median (0.45-0.93 s), all local / $0 |
-| Ingest one ~25 s recording | 4.3 s median (3.8-8.7 s): speech-to-text 2.5-7.1 s (local), extraction 1.3-1.8 s / $0 on Groq's free tier |
-| Full eval (3 recordings + 13 checks), hybrid | 29,238 tokens in / 3,499 out, $0 on Groq's free tier (a fraction of a cent at paid rates: groq.com/pricing) |
+| Ingest one ~25 s recording | speech-to-text 2.5-7.1 s (local) + extraction 1.9-3.4 s on Groq / $0 on the free tier |
+| Full eval (3 recordings + 13 checks), hybrid | 29,238 tokens in / 3,654 out, $0 on Groq's free tier; $0.03 at paid rates (gpt-oss-120b $0.33/$0.71, Qwen 3.8-27B $0.80/$4.00 per million tokens in/out) |
 | Result | 13/13 photo cases, 4/4 holds, 4/4 unmatched flagged, 0 false alarms, 6/6 decisions extracted, negation trap avoided (the same with OCR only) |
 
 Every model is a setting: `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL`, `SITETRUTH_WHISPER_MODEL`.
@@ -261,15 +262,17 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 - The flite voices are robotic; real site audio with noise will need a stronger speech model.
 - Speakers are identified only when they introduce themselves; a turn without an introduction is "speaker not
   identified". Reliable attribution needs speaker diarization.
-- Model choice matters: with OmniRoute's `auto/best-chat` route a small model (`allam-2-7b`) answered and missed
+- Model choice matters: through OmniRoute's `auto/best-chat` route a small model (`allam-2-7b`) answered and missed
   the P-7 decision (grounding flagged it rather than storing a wrong one); pinned `gpt-oss-120b` got 6/6.
 - Why hybrid: on our clean sample photos OCR alone also scores 13/13, so the sample does not show the vision
   model reading better. We use it because real phone photos (angles, glare, dirt) are where OCR fails, and
   because it adds the people-in-frame check. OCR stays as the cross-check: the model once shortened
   "PO-1042 LINE 2" to "1042", which we now catch. The model's own confidence is near 1.0 on every legible
   photo, so confidence is lowered whenever OCR does not confirm the tag or room.
-- A hybrid check takes ~20 s, against under 1 s with OCR alone; on Groq's free tier the vision call alone takes
-  about 10 s even for a short answer or a small image.
+- Speed: a hybrid check takes ~2.5 s, against under 1 s with OCR alone, and on Groq's free tier only about 3
+  photos a minute get through. A busy site needs a paid tier.
+- Qwen 3.8-27B is a preview model on Groq and may be withdrawn at short notice. If it is, photos are read by
+  local OCR alone (no people-in-frame check) and nothing else changes; any vision model is one setting.
 - Speaker grounding accepts a role introduced earlier in the recording. When a speech-to-text slip hides an
   introduction ("Mechanical Add" for "Mechanical lead"), the earlier speaker can be credited: P-7 is credited
   to the site manager, though the mechanical lead said it.

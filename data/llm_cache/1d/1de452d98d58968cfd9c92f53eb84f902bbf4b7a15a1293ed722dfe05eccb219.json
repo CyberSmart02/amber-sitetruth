@@ -1,15 +1,15 @@
 {
   "key": "1de452d98d58968cfd9c92f53eb84f902bbf4b7a15a1293ed722dfe05eccb219",
   "purpose": "complete_json",
-  "requested_model": "groq/qwen/qwen3.8-27b",
-  "recorded_at": "2026-12-06T16:01:13.961777+00:00",
+  "requested_model": "qwen/qwen3.8-27b",
+  "recorded_at": "2026-12-06T16:25:00.533312+00:00",
   "usage": {
     "model": "qwen/qwen3.8-27b",
-    "requested_model": "groq/qwen/qwen3.8-27b",
-    "endpoint": "http://localhost:20128/api/v1",
+    "requested_model": "qwen/qwen3.8-27b",
+    "endpoint": "https://api.groq.com/openai/v1",
     "input_tokens": 2046,
     "output_tokens": 165,
-    "latency_s": 4.814
+    "latency_s": 2.079
   },
   "response": {
     "people_visible": false,
