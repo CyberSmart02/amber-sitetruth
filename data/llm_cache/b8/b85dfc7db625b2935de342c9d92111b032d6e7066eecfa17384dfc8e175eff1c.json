@@ -1,0 +1,20 @@
+{
+  "key": "b85dfc7db625b2935de342c9d92111b032d6e7066eecfa17384dfc8e175eff1c",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T04:45:11.366597+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 29.2,
+    "latency_s": 2.446,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 29.19,
+      "text": "Site Manager here, Level 4 Walk 28th November. Structural Engineer, the Level 3 Slab Check came back. It cannot take a second chiller. Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead. Update the schedule. Mechanical Lead understood air handler AHU-3 stays in the Level 4 Plant Room."
+    }
+  ]
+}

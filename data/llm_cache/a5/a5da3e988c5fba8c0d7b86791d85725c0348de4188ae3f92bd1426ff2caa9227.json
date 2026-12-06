@@ -1,0 +1,38 @@
+{
+  "key": "a5da3e988c5fba8c0d7b86791d85725c0348de4188ae3f92bd1426ff2caa9227",
+  "purpose": "complete_json",
+  "requested_model": "auto/best-chat",
+  "recorded_at": "2026-12-06T04:45:08.916633+00:00",
+  "usage": {
+    "model": "openai/gpt-oss-120b",
+    "requested_model": "auto/best-chat",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 742,
+    "output_tokens": 609,
+    "latency_s": 12.064
+  },
+  "response": {
+    "decisions": [
+      {
+        "item_tag": "EF-4",
+        "attribute": "model",
+        "value": "EF-45",
+        "segment_indices": [
+          0
+        ],
+        "quote": "We accept model EF-45 for exhaust fan EF-4.",
+        "speaker_role": "unknown",
+        "confidence": 0.98
+      }
+    ],
+    "unresolved": [
+      {
+        "mention": "cooling tower CT-9 will go on the roof",
+        "reason": "equipment tag CT-9 and location roof not in known lists",
+        "segment_indices": [
+          0
+        ]
+      }
+    ]
+  }
+}

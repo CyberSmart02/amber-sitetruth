@@ -1,0 +1,20 @@
+{
+  "key": "ece01cb2afc871af9dcca39d0aba79e87d25a731500189802407750554b3b338",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T04:44:56.851590+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 23.86,
+    "latency_s": 3.067,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 24.2,
+      "text": "Procurement led vendor be cannot ship exhaust fan model EF-40 before January. They can ship model EF-45 this week, same duty, larger frame. Site manager approved. We accept model EF-45 for exhaust fan EF-4. Also, cooling tower CT-9 will go on the roof."
+    }
+  ]
+}

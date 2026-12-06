@@ -1,0 +1,76 @@
+{
+  "key": "607341e6952e6a14ae0b0c597ea1ddd54aa2aae476067e4a72444df1e2959b1f",
+  "purpose": "complete_json",
+  "requested_model": "auto/best-chat",
+  "recorded_at": "2026-12-06T04:45:12.118712+00:00",
+  "usage": {
+    "model": "allam-2-7b",
+    "requested_model": "auto/best-chat",
+    "endpoint": "http://localhost:20128/api/v1",
+    "input_tokens": 804,
+    "output_tokens": 442,
+    "latency_s": 0.751
+  },
+  "response": {
+    "decisions": [
+      {
+        "item_tag": "CH-2",
+        "attribute": "install_location",
+        "value": "L4-PR",
+        "segment_indices": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "quote": "Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead.",
+        "speaker_role": "Site Manager",
+        "confidence": 1.0
+      },
+      {
+        "item_tag": "AHU-3",
+        "attribute": "install_location",
+        "value": "L4-PR",
+        "segment_indices": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "quote": "Mechanical Lead understood air handler AHU-3 stays in the Level 4 Plant Room.",
+        "speaker_role": "Site Manager",
+        "confidence": 1.0
+      }
+    ],
+    "unresolved": []
+  }
+}

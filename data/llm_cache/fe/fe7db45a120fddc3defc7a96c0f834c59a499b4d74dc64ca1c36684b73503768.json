@@ -1,0 +1,32 @@
+{
+  "key": "fe7db45a120fddc3defc7a96c0f834c59a499b4d74dc64ca1c36684b73503768",
+  "purpose": "transcribe",
+  "requested_model": "faster-whisper base.en",
+  "recorded_at": "2026-12-06T04:33:48.027911+00:00",
+  "usage": {
+    "model": "faster-whisper base.en (local)",
+    "audio_seconds": 21.88,
+    "latency_s": 2.272,
+    "cost_usd": 0.0
+  },
+  "response": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 12.52,
+      "text": "Site Manager here, starting the Level 3 Plant Room Walk. Chiller's CH-1 and CH-2 stay in the Level 3 Plant Room, as per Schedule Revision 2."
+    },
+    {
+      "index": 1,
+      "start": 12.52,
+      "end": 18.36,
+      "text": "Mechanical Add, Condenser Pump P-7 also goes in the Level 3 Plant Room."
+    },
+    {
+      "index": 2,
+      "start": 18.36,
+      "end": 21.8,
+      "text": "Agreed. Next Walk is on the 28th."
+    }
+  ]
+}
