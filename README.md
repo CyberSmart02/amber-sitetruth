@@ -26,12 +26,16 @@ It covers three of the track's directions in one flow: *Is this the right thing,
 | 21 Nov | Site walk: chillers CH-1, CH-2 and pump P-7 stay in the L3 plant room. |
 | 28 Nov | Site walk: the L3 slab can't take a second chiller, so **CH-2 goes to L4**. Nobody updates the schedule, and the recording is only uploaded on 3 Dec. |
 | 1 Dec | Call: EF-45 approved instead of EF-40 for exhaust fan EF-4. |
-| 4 Dec | A crew is about to bolt CH-2 into the L3 plant room. They take one photo. |
+| 3 Dec | The recording arrives. SiteTruth stores the decision and **drafts the record updates the same day**: schedule row 3, drawings M-301 and M-401, queued for approval. |
+| 4 Dec 09:20 | A crew is about to bolt CH-2 into the L3 plant room. They take one photo. |
+| 4 Dec 09:40 | The project engineer approves the drafted updates. The crew moves CH-2; the next photo is OK. |
 
-SiteTruth answers **HOLD**: *"CH-2 is in L3-PR, but it should go to L4-PR: decided on site (site manager,
-28 Nov 2026 14:30, walk_03_l4.mp3 at 00:16.6-00:22.1)."* It drafts updates to schedule row 3 and drawings
-M-301 and M-401. Asked "what did we know on 2 Dec?", it shows the crew would have been following the
-records, because the decision had not reached the system yet.
+SiteTruth answers **HOLD** (live run): *"CH-2 is in L3-PR, but it should go to L4-PR: decided on site
+(speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:11.3-00:20.3)."* The span is the exact two
+sentences ("Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant
+Room instead."). The speaker is "not identified" because the site manager does not re-introduce themselves
+on that turn, and SiteTruth does not guess. Asked "what did we know on 2 Dec?", it shows the crew would have
+been following the records, because the decision had not reached the system yet.
 
 ## Quick start
 
@@ -53,7 +57,8 @@ cp .env.example .env                 # pick a model endpoint (see below)
 | Same, no key, no network | `python -m sitetruth --offline demo` / `--offline eval` |
 | MCP server for Amber | `python -m sitetruth serve` (stdio) or `serve --http` |
 | Graphiti memory | `docker compose up -d neo4j` + `OPENAI_API_KEY`, then any of the above |
-| Tests | `pytest` (85 tests, no key, no network) |
+| Approval queue | `python -m sitetruth updates` / `approve <id> --by "project engineer"` / `reject <id> --by ...` |
+| Tests | `pytest` (106 tests, no key, no network) |
 
 Single checks from the command line:
 
@@ -101,6 +106,8 @@ SiteTruth runs as an MCP server. Example client config (Claude Desktop or any MC
 | `ingest_recording` | audio path, started_at, known_at, device_id | `IngestReport`: decisions stored (with timestamps and quotes), flags for anything not grounded |
 | `what_was_decided` | equipment tag, optional `valid_at` / `knowledge_as_of` | current decisions, the records' view, the full timeline |
 | `ask_site_memory` | question, optional `valid_at` | Graphiti facts with `valid_at` / `invalid_at` and the recordings they came from |
+| `record_updates` | optional status, item | `RecordUpdate`s drafted from decisions: record row, old and new value, the decision (recording, span, quote) behind it, status |
+| `approve_record_update` / `reject_record_update` | update id, the approver's **role**, note | the decided `RecordUpdate`; refused if it is no longer pending or its decision was superseded |
 | `read_photo` | photo path | `Sighting` (tag, model, room, OCR confirmation, issues) |
 | `project_vocabulary` | none | rooms (with spoken aliases) and equipment tags |
 
@@ -111,13 +118,14 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
   "verdict": "HOLD", "item_tag": "CH-2", "room_seen": "L3-PR", "room_expected": "L4-PR",
   "room_expected_from": "decision", "confidence": 0.9, "needs_human": true,
   "findings": [{"code": "WRONG_LOCATION", "severity": "blocking",
-    "message": "CH-2 is in L3-PR, but it should go to L4-PR: decided on site (site manager, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:16.6-00:22.1).",
+    "message": "CH-2 is in L3-PR, but it should go to L4-PR: decided on site (speaker not identified, 28 Nov 2026 14:30, walk_03_l4.mp3 at 00:11.3-00:20.3).",
     "sources": [{"kind": "photo", "ref": "ch2_l3.jpg", "locator": "sha256:5878daa5c906, device CAM-01"},
-                {"kind": "recording", "ref": "walk_03_l4.mp3", "locator": "00:16.6-00:22.1",
-                 "quote": "Chiller C. H. two goes to the level four plant room instead."}]}],
+                {"kind": "recording", "ref": "walk_03_l4.mp3", "locator": "00:11.3-00:20.3",
+                 "quote": "Then, Chiller CH-2 will not go in the Level 3 Plant Room. Chiller CH-2 goes to the Level 4 Plant Room instead."}]}],
   "actions": [{"type": "hold_work", "target": "CH-2", "summary": "Hold: do not install CH-2 in L3-PR."},
               {"type": "update_record", "target": "equipment_schedule.csv row 3",
-               "summary": "Change CH-2 room from L3-PR to L4-PR.", "payload": {"requires_approval": true}}]
+               "summary": "Change CH-2 room from L3-PR to L4-PR.",
+               "payload": {"requires_approval": true, "update_id": 2, "status": "pending"}}]
 }
 ```
 
@@ -129,36 +137,61 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
 |---|---|
 | No tracking or recording of real people | All voices are synthetic (flite). Speakers are roles, never names. Devices have synthetic IDs (`CAM-01`, `REC-02`). EXIF metadata, GPS included, is stripped before any photo is stored. The vision step refuses photos with a person in frame (`PERSON_IN_FRAME`). Locations come from printed room tags, never GPS. |
 | Show where every answer came from | Every finding carries `sources`: photo (content hash), recording (file, `mm:ss` span, exact quote), order line, schedule row, drawing sheet and revision, room register row. |
-| Flag instead of guessing | Unreadable label → `UNREADABLE`. Tag in no record → `NOT_IN_RECORDS`. No room tag → `ROOM_UNKNOWN`. Item on no order → `NOT_ON_ORDER`. Two decisions disagree → `DECISION_CONFLICT`. All give verdict `UNMATCHED` and `needs_human: true`. Decisions that fail grounding are returned as flags and never stored. |
+| Flag instead of guessing | Unreadable label → `UNREADABLE`. Tag in no record → `NOT_IN_RECORDS`. No room tag → `ROOM_UNKNOWN`. Item on no order → `NOT_ON_ORDER`. Two decisions disagree → `DECISION_CONFLICT`. All give verdict `UNMATCHED` and `needs_human: true`. Decisions that fail grounding are returned as flags and never stored. A speaker role nobody introduced is "speaker not identified", not a guess. Records change only when a person approves. |
 
 **What every entry must do**
 
 | Requirement | How |
 |---|---|
 | Structured output | Pydantic models in `sitetruth/schemas.py`, the same models across all tools |
-| Callable by another agent | MCP server (`sitetruth serve`), 6 tools, structured output |
+| Callable by another agent | MCP server (`sitetruth serve`), 9 tools, structured output |
 | Sources for every answer | See above |
 | Confidence and hand-off | `confidence` on every result; `needs_human` when the verdict isn't OK or confidence is under 0.7 (`SITETRUTH_CONFIDENCE_THRESHOLD`) |
-| Never make things up | The model's decisions must quote the transcript word for word, mention the item and value, and not be negated. Item and room must exist in the records. Photo reads are cross-checked against independent OCR. |
-| Easy to run | `pip install -e ".[all,local]"`, one command per run mode, offline replay with no key, 85 tests |
+| Never make things up | The model's decisions must quote the transcript word for word (within one or a few consecutive sentences), mention the item and value in those sentences, and not be negated. Item and room must exist in the records. The speaker role must have been introduced before the quote. Photo reads are cross-checked against independent OCR. |
+| Easy to run | `pip install -e ".[all,local]"`, one command per run mode, offline replay with no key, 106 tests |
 | Models, cost, time | See below |
 
 ## How it works
 
 ```
- recording ──► transcribe (local Whisper)        ──► extract decisions (LLM) ──► GROUNDING ──► bitemporal store
-                                                                                  │  quote must be in transcript
-                                                                                  │  item + value must be said
+ recording ──► local Whisper (word timestamps) ──► one segment per sentence ──► extract decisions (LLM)
+                                                                                  │
+                                                                         GROUNDING (deterministic)
+                                                                                  │  quote word for word in the sentences
+                                                                                  │  item + value said in those sentences
                                                                                   │  not negated ("will NOT go in L3")
-                                                                                  │  item + room must exist in records
-                                                                                  └─► flags (never stored)
- photo ──► strip EXIF/GPS ──► read label + room tag (vision LLM) ──► cross-check with OCR ──► sighting
-                                                                                                │
- records (orders, schedule, drawings) ─────────────────────────────────────────────────────────┤
-                                                                                                ▼
-                                    CHECK: latest decision (as known at time T) > records > photo
-                                    → OK / HOLD / UNMATCHED + sources + drafted record updates
+                                                                                  │  item + room exist in the records
+                                                                                  │  speaker role introduced before the quote
+                                                                                  ├─► flags (never stored)
+                                                                                  ▼
+                                                                          bitemporal store
+                                                                                  │
+                                                       RECONCILE (same day) ──────┤ decision ≠ schedule / order / drawing
+                                                                                  ▼
+                                                        approval queue: drafted record updates
+                                                        (pending → approved / rejected / withdrawn)
+                                                                                  │ approved by a role
+                                                                                  ▼
+ records (CSV, never rewritten) ──► + approved updates, by approval time = records as known at time T
+                                                                                  │
+ photo ──► strip EXIF/GPS ──► read label + room tag ──► cross-check with OCR ──► sighting
+                                                                                  ▼
+                                    CHECK: latest decision (as known at T) > records (as known at T) > photo
+                                    → OK / HOLD / UNMATCHED + sources + links to the queued updates
 ```
+
+**From catching mistakes to fixing records.** Every ingest is followed by a reconcile: each current decision
+is compared with the schedule, order lines and drawings, and every disagreement becomes a drafted update in
+the approval queue, the day the recording arrives (3 Dec for CH-2, a day before the crew's photo). Updates
+are queued once however many photos show the problem, withdrawn automatically if the decision behind them is
+superseded or in conflict, and applied only when a person approves them by role. Approved updates are layered
+over the CSV records with their approval time, so checks cite "amended by SiteTruth update #2 (approved 04 Dec
+2026 09:40 by project engineer)", while "what did we know on 2 Dec" still sees the records as they were then.
+
+**Sentence-level evidence.** Whisper's own segments can cover a whole recording. SiteTruth asks for word
+timestamps and cuts one segment per sentence (or speaker pause), so a citation points at the sentences where
+the decision was said, the decision's valid time is the moment it was said, and grounding only accepts an
+item and value said in the quoted sentences.
 
 **Two memories, on purpose.**
 - **SQLite, bitemporal** (`sitetruth/store.py`): every decision has *valid time* (when it was said on site)
@@ -166,9 +199,11 @@ All tools return structured JSON (`sitetruth/schemas.py`); one tool's output fee
   so every past state of memory can be replayed. Re-ingesting a recording is a no-op. A recording that
   arrives late slots into the right place. A site hold must give the same answer every time, so the check
   reads only from here.
-- **Graphiti** (Zep's open-source temporal knowledge graph, `sitetruth/memory.py`): open questions across
-  everything heard on site ("why was CH-2 moved?"), each fact with `valid_at` / `invalid_at` and links to
-  its recording.
+- **Graphiti** (Zep's open-source temporal knowledge graph, `sitetruth/memory.py`), optional: open questions
+  across everything heard on site ("why was CH-2 moved?"), each fact with `valid_at` / `invalid_at` and links
+  to its recording. Graphiti makes its own model calls per episode, so it turns on only with a direct
+  `OPENAI_API_KEY` (or `SITETRUTH_GRAPHITI=1`); our OmniRoute run did not use it. Its answers are recall, not
+  verified findings: checks never read from it.
 
 **Sightings never overwrite decisions.** A photo of CH-2 in the wrong room is evidence to check, not a new
 plan. Photos are stored apart from decisions in both memories, so a mistake on site can never "teach" the
@@ -183,7 +218,7 @@ spoken room aliases) links all three without asking a model to guess.
 | Step | Model | Where it runs |
 |---|---|---|
 | Speech-to-text | faster-whisper `base.en` | locally, CPU, free |
-| Decision extraction | requested `auto/best-chat`; answered by `allam-2-7b` (walk_01, walk_03) and `openai/gpt-oss-120b` (call_05), per `runs/eval/results.json` | free providers via the local OmniRoute gateway |
+| Decision extraction | requested `auto/best-chat`; answered by `allam-2-7b` (all three recordings), per `runs/eval/results.json` | free provider via the local OmniRoute gateway |
 | Photo reading | Tesseract OCR (a vision model is optional: `SITETRUTH_VISION_MODEL`) | locally, free |
 | Memory (optional) | Graphiti + Neo4j | self-hosted |
 
@@ -191,9 +226,9 @@ Measured on the sample project with `python -m sitetruth eval` (fills `runs/eval
 
 | Measure | Value |
 |---|---|
-| Photo check (one photo) | 0.95 s median (0.49-1.06 s) / $0 |
-| Ingest one ~25 s recording | 6.3 s median (3.2-15.1 s): speech-to-text 2.3-3.1 s, extraction 0.8-12.1 s / $0 |
-| Full eval (3 recordings + 13 checks) | 2,376 tokens in / 1,601 out, $0 (free providers) |
+| Photo check (one photo) | 0.89 s median (0.44-0.93 s) / $0 |
+| Ingest one ~25 s recording | 7.7 s median (3.2-8.4 s): speech-to-text 2.5-7.1 s, extraction 0.5-5.9 s / $0 |
+| Full eval (3 recordings + 13 checks) | 2,819 tokens in / 1,109 out, $0 (free provider) |
 | Result | 13/13 photo cases, 4/4 holds, 4/4 unmatched flagged, 0 false alarms, 5/6 decisions extracted, negation trap avoided |
 
 Every model is a setting: `SITETRUTH_TEXT_MODEL`, `SITETRUTH_VISION_MODEL`, `SITETRUTH_WHISPER_MODEL`.
@@ -206,6 +241,11 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 
 - In offline OCR mode the people-in-frame check is not available (flagged as `PEOPLE_CHECK_UNAVAILABLE`).
 - The flite voices are robotic; real site audio with noise will need a stronger speech model.
+- Speakers are identified only when they introduce themselves; a turn without an introduction is "speaker not
+  identified". Reliable attribution needs speaker diarization.
+- `auto/best-chat` routes each call to whichever free model is up, so extraction can vary between live runs
+  (the small model that answered missed the P-7 decision; grounding flagged it). Pin `SITETRUTH_TEXT_MODEL`
+  for repeatable runs.
 - One sample project, two attributes (install location, model). Quantities and delivery checks would
   reuse the same store and grounding.
 
@@ -213,8 +253,9 @@ All data is synthetic and built by our team. See [DATA.md](DATA.md) for how each
 
 ```
 sitetruth/   schemas, records, text normalisation, store (bitemporal), decisions (grounding), vision,
-             checker, pipeline, memory (Graphiti), mcp_server, cli, demo, evaluate
+             checker, updates (reconcile, approval queue), pipeline, memory (Graphiti), mcp_server, cli,
+             demo, evaluate
 data/sample_project/  CSV records, recordings (+ scripts), photos (+ manifest), labels, cases.yaml
 scripts/     make_recordings.py, make_photos.py
-tests/       85 tests (store, grounding, vision, end-to-end planted cases, MCP tools)
+tests/       106 tests (store, grounding, sentence segments, vision, record updates, planted cases, MCP tools)
 ```
