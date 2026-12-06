@@ -15,8 +15,10 @@ the plan.
 
 from __future__ import annotations
 
+import functools
 import json
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -79,13 +81,24 @@ class SystemTimeError(ValueError):
     pass
 
 
+def _locked(fn):
+    @functools.wraps(fn)
+    def wrapper(self, *a, **kw):
+        with self._lock:
+            return fn(self, *a, **kw)
+
+    return wrapper
+
+
 class DecisionStore:
     def __init__(self, path: str | Path = ":memory:"):
         self.path = str(path)
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(self.path)
+        # MCP servers call tools from worker threads; one connection, serialised by a lock.
+        self.db = sqlite3.connect(self.path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self._lock = threading.RLock()
         self.db.executescript(_SCHEMA)
 
     def close(self) -> None:
@@ -115,6 +128,7 @@ class DecisionStore:
             )
         )
 
+    @_locked
     def assert_decision(self, d: Decision, known_at: datetime) -> StoredDecision:
         """Record a decision learned at `known_at` (system time).
 
@@ -161,6 +175,7 @@ class DecisionStore:
             self.db.execute("UPDATE decisions SET origin_id=? WHERE id=?", (new_id, new_id))
             return self._row(self.db.execute("SELECT * FROM decisions WHERE id=?", (new_id,)).fetchone())
 
+    @_locked
     def as_of(
         self, item: str, attribute: Attribute | str, valid_at: datetime, known_at: datetime
     ) -> list[StoredDecision]:
@@ -179,6 +194,7 @@ class DecisionStore:
         )
         return [self._row(r) for r in rows]
 
+    @_locked
     def timeline(self, item: str, known_at: datetime | None = None) -> list[StoredDecision]:
         """All decision intervals for an item as known at `known_at` (default: now)."""
         if known_at is None:
@@ -195,15 +211,18 @@ class DecisionStore:
             )
         return [self._row(r) for r in rows]
 
+    @_locked
     def audit(self, item: str) -> list[StoredDecision]:
         """Every version ever stored for an item, including superseded system-time versions."""
         rows = self.db.execute("SELECT * FROM decisions WHERE item_tag=? ORDER BY id", (item,))
         return [self._row(r) for r in rows]
 
+    @_locked
     def items(self) -> list[str]:
         return [r[0] for r in self.db.execute("SELECT DISTINCT item_tag FROM decisions ORDER BY item_tag")]
 
     # ---------- ingestion log (idempotency) ----------
+    @_locked
     def already_ingested(self, content_hash: str) -> dict | None:
         r = self.db.execute("SELECT * FROM ingested WHERE content_hash=?", (content_hash,)).fetchone()
         if r is None:
@@ -211,6 +230,7 @@ class DecisionStore:
         return {"kind": r["kind"], "ref": r["ref"], "known_at": r["known_at"],
                 "report": json.loads(r["report_json"]) if r["report_json"] else None}
 
+    @_locked
     def mark_ingested(self, content_hash: str, kind: str, ref: str, known_at: datetime, report: dict) -> None:
         with self.db:
             self.db.execute(
@@ -219,6 +239,7 @@ class DecisionStore:
             )
 
     # ---------- sightings ----------
+    @_locked
     def add_sighting(self, s: Sighting, known_at: datetime) -> int:
         with self.db:
             cur = self.db.execute(
@@ -227,6 +248,7 @@ class DecisionStore:
             )
             return cur.lastrowid
 
+    @_locked
     def sightings_for(self, item: str, known_at: datetime | None = None) -> list[Sighting]:
         if known_at is None:
             rows = self.db.execute(
